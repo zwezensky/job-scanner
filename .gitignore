@@ -1,0 +1,11 @@
+# Secrets (API keys, Gmail app password) - commit .env.example instead
+.env
+
+# IntelliJ project files
+.idea/
+
+# Maven build output
+target/
+
+# Frontend dependencies
+node_modules/
