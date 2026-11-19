@@ -1,0 +1,58 @@
+# ci.yml - a GitHub Actions workflow. GitHub runs every .yml file in
+# .github/workflows/ automatically; nothing else needs to be set up.
+#
+# THE SHAPE
+#   workflow -> triggered by events (on:)
+#     job    -> runs on a fresh virtual machine (a "runner"), thrown away after
+#       step -> either "uses:" a ready-made action, or "run:"s a shell command
+#   If any step fails, the job stops and the run turns red.
+
+# The name shown in the Actions tab.
+name: CI
+
+# on = which events start this workflow. We want it on every push.
+on:
+  push:
+
+jobs:
+
+  # "build" is a job id we choose, like "db" and "app" in compose.yaml.
+  build:
+
+    # runs-on = which kind of machine GitHub starts for this job.
+    # GitHub's standard Linux runner label is "<distro>-latest".
+    # Linux runners come with Docker already installed, which step 4 needs.
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # Step 1: the runner starts empty. This action clones your repo into it.
+      # @v7 pins the action's major version, like postgres:17 in compose.yaml.
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      # Step 2: install Java. "with:" passes inputs to an action.
+      # Use the same vendor and version as your Dockerfile's FROM lines.
+      # cache: maven saves ~/.m2 between runs, so later runs skip most
+      # dependency downloads. Same idea as the Dockerfile's dependency layer.
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Step 3: build the app and run the unit tests.
+      # working-directory = where the command runs; pom.xml lives in Backend.
+      # -B is batch mode: no colors or progress bars cluttering the log.
+      # Fill in the Maven goal that compiles, runs the tests, and packages
+      # the jar. (Hint: it comes after "package" in Maven's lifecycle.)
+      - name: Build and test
+        working-directory: Backend
+        run: ./mvnw -B verify
+
+      # Step 4: prove the Docker image still builds. Same command you ran by
+      # hand; it runs from the repo root, so fill in the build context folder.
+      # The image is thrown away with the runner. Nothing is published.
+      - name: Build Docker image
+        run: docker build -t jobscanner-backend Backend
