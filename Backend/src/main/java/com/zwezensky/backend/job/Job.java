@@ -15,7 +15,7 @@ import java.time.Instant;
 /**
  * One job posting, normalized from whichever board it came from.
  *
- * <p>This is a class and not a record because JPA needs a no-arg constructor
+ * This is a class and not a record because JPA needs a no-arg constructor
  * and non-final fields to build and populate entities.
  */
 @Entity
@@ -59,12 +59,13 @@ public class Job {
     @Column(columnDefinition = "text")
     private String description;
 
-    /** Set by Hibernate when the row is first inserted. */
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    /** For JPA only. */
+    @Column(name = "sent_at")
+    private Instant sentAt;
+
     protected Job() {
     }
 
@@ -142,5 +143,13 @@ public class Job {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getSentAt() {
+        return sentAt;
+    }
+
+    public void markSent(Instant sentAt) {
+        this.sentAt = sentAt;
     }
 }

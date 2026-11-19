@@ -15,6 +15,7 @@
     <description>Job Match Scanner backend</description>
     <properties>
         <java.version>21</java.version>
+        <jsoup.version>1.23.2</jsoup.version>
     </properties>
     <dependencies>
         <dependency>
@@ -36,6 +37,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- Auto-configured RestClient.Builder for calling job-board APIs. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient</artifactId>
+        </dependency>
+        <!-- Turns the HTML in job descriptions into plain text. -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
         </dependency>
 
         <dependency>

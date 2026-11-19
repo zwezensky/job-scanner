@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="003-create-pipeline-run-table" author="zwezensky">
+        <!-- One row per pipeline run. The scheduler checks it to send at most one digest a day. -->
+        <createTable tableName="pipeline_run">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_pipeline_run"/>
+            </column>
+            <column name="triggered_by" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="started_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="finished_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fetched" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="matched" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="saved" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="skipped" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email_sent" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="emailed_jobs" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

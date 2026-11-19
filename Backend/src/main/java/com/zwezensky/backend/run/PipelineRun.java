@@ -1,0 +1,65 @@
+package com.zwezensky.backend.run;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+
+/** A record of one pipeline run and what it did. */
+@Entity
+@Table(name = "pipeline_run")
+public class PipelineRun {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "triggered_by", nullable = false, length = 16)
+    private RunTrigger triggeredBy;
+
+    @Column(name = "started_at", nullable = false)
+    private Instant startedAt;
+
+    @Column(name = "finished_at", nullable = false)
+    private Instant finishedAt;
+
+    @Column(nullable = false)
+    private int fetched;
+
+    @Column(nullable = false)
+    private int matched;
+
+    @Column(nullable = false)
+    private int saved;
+
+    @Column(nullable = false)
+    private int skipped;
+
+    @Column(name = "email_sent", nullable = false)
+    private boolean emailSent;
+
+    @Column(name = "emailed_jobs", nullable = false)
+    private int emailedJobs;
+
+    protected PipelineRun() {
+    }
+
+    public PipelineRun(RunTrigger triggeredBy, Instant startedAt, Instant finishedAt, RunResult result) {
+        this.triggeredBy = triggeredBy;
+        this.startedAt = startedAt;
+        this.finishedAt = finishedAt;
+        this.fetched = result.fetched();
+        this.matched = result.matched();
+        this.saved = result.saved();
+        this.skipped = result.skipped();
+        this.emailSent = result.emailSent();
+        this.emailedJobs = result.emailedJobs();
+    }
+}

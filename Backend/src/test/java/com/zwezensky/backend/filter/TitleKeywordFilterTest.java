@@ -1,0 +1,49 @@
+package com.zwezensky.backend.filter;
+
+import com.zwezensky.backend.job.Job;
+import com.zwezensky.backend.job.JobSource;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.time.Duration;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class TitleKeywordFilterTest {
+
+    private final TitleKeywordFilter filter = filterWith(
+            List.of("senior", "staff", "principal"), List.of("manager", "director"));
+
+    @ParameterizedTest
+    @CsvSource({
+            "Senior Software Engineer, true",
+            "'Staff Engineer, Payments', true",
+            "PRINCIPAL ENGINEER, true",
+            "Software Engineer, false",
+            "Staffing Coordinator, false",
+            "Senior Engineering Manager, false",
+            "Senior Sales Managers, false",
+            "'Director, Staff Engineering', false"
+    })
+    void matchesWholeWordsIgnoringCase(String title, boolean expected) {
+        assertThat(filter.accepts(jobTitled(title))).isEqualTo(expected);
+    }
+
+    @Test
+    void emptyListsLetEveryTitleThrough() {
+        TitleKeywordFilter noRules = filterWith(List.of(), List.of());
+
+        assertThat(noRules.accepts(jobTitled("Engineering Manager"))).isTrue();
+    }
+
+    private static TitleKeywordFilter filterWith(List<String> keywords, List<String> excluded) {
+        return new TitleKeywordFilter(new FilterProperties(Duration.ofHours(72), keywords, excluded));
+    }
+
+    private static Job jobTitled(String title) {
+        return new Job(JobSource.GREENHOUSE, "1", "Acme", title, "Remote", true,
+                null, null, null, "https://example.com/1", null);
+    }
+}
