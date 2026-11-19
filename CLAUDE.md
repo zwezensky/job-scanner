@@ -30,7 +30,7 @@ Wait for my answer. Never assume the answer from an earlier step.
 
 Other rules:
 - Work one build step at a time and don't skip ahead.
-- When there's a real design choice, give me the options and trade-offs and let me decide. Then offer to write a short ADR in `docs/adr/`.
+- When there's a real design choice, give me the options and trade-offs and let me decide. Don't offer to write ADRs; add the decision to the "Key decisions" list below instead.
 - Don't add things outside the plan (Kafka, Redis, Kubernetes, auth, microservices, etc.). If you think something is needed, say why and ask first.
 - Push back if something I ask for is a bad idea.
 
@@ -47,8 +47,8 @@ Tests aren't a focus for now, and I don't want to write them myself.
 - No scripting languages (Python, Bash). Keep tooling in Java/Maven, and use plain shell commands only.
 
 ## Stack
-- **Backend:** Java 21, Spring Boot 4, Spring Data JPA, PostgreSQL, Liquibase, Spring Mail, `@Scheduled`.
-- **HTTP:** Spring `RestClient` for job boards. For Claude, either the official Anthropic Java SDK or `RestClient` (ADR).
+- **Backend:** Java 21, Spring Boot 4.1.2, Spring Data JPA, PostgreSQL, Liquibase, Spring Mail, `@Scheduled`.
+- **HTTP:** Spring `RestClient` for job boards. For Claude, either the official Anthropic Java SDK or `RestClient` (decide in step 6).
 - **Frontend:** React + TypeScript with Vite, TanStack Query, React Router, plain CSS.
 - **Local dev:** Docker Compose (app + Postgres).
 - **Testing:** JUnit 5 and Mockito, for unit tests only.
@@ -61,15 +61,15 @@ Tests aren't a focus for now, and I don't want to write them myself.
    - One discovery API (Adzuna or JSearch). Check current terms and free-tier limits before choosing. Filter to the last 3 days and remote US.
    - Never scrape LinkedIn, Indeed, or any site without a public API.
 2. **Normalize** each posting into one `Job` record with these fields: source, externalId, company, title, location, remote flag, payMin, payMax, postedAt, url, description.
-3. **Store and dedupe** in Postgres:
-   - Unique key on (source, externalId).
-   - Also match on company + normalized title to catch reposts.
-4. **Cheap filters** in plain Java (no AI). All of them are configurable from settings:
-   - Posted within the last 72 hours. The longer window covers days when the Mac was asleep.
+3. **Cheap filters** in plain Java (no AI), run on each fetched batch *before* storing. All of them are configurable from settings, and a settings change only affects jobs fetched from then on.
+   - Posted within the last 72 hours. The longer window covers days when the Mac was asleep. A job with no posted date counts as first seen now.
    - Title contains a seniority keyword (default: senior, staff, principal) and doesn't contain an excluded word (default: manager, director).
    - Description mentions Java or C#, and also React or Angular.
    - Location is remote US or Colorado, and isn't on the excluded-locations list.
    - Pay passes if the top of the posted range is above the floor (default $170k) or if no range is posted.
+4. **Store and dedupe** only the jobs that passed, so the `job` table holds screened jobs, not every posting:
+   - Unique key on (source, externalId). That's the only dedupe rule.
+   - No matching on company + title: one company often posts the same title in several cities, and a repost (new id) should show up again, since a refreshed listing is a good time to apply.
 5. **Claude fit check**, run only on jobs that passed the filters:
    - The prompt is my profile text plus the posting.
    - The output is structured JSON: `score` (0–100), `fit` (one sentence), `watch` (one sentence), and `excludeReason` (nullable).
@@ -80,7 +80,7 @@ Tests aren't a focus for now, and I don't want to write them myself.
 6. **Email digest** via Spring Mail (Gmail SMTP with an app password).
    - Include the top 5 jobs, ranked. For each: company, title, location, pay, posted date, link, fit, and watch.
    - Mark the jobs as sent so they never repeat.
-7. **Schedule** with `@Scheduled` at a configurable time, plus a `POST /api/runs` endpoint to run now.
+7. **Schedule** with `@Scheduled`: check hourly during the day (configurable cron, `RUN_CRON`) and run only if today's digest hasn't gone out yet, since the Mac isn't reliably awake at a fixed time. Each run is recorded in a `pipeline_run` table. `POST /api/runs` always runs now.
 
 ## React UI (part of the MVP, kept simple)
 - **Settings:** keywords, excluded words, locations, pay floor, email address, and run time.
@@ -93,16 +93,19 @@ Backend support for the UI: settings tables, a handful of REST endpoints, and CO
 ## Build order
 Ask the "you or me?" question at the start of each step, and before each significant task within it.
 
-1. **Foundation (Docker focus):** Spring Boot project, Dockerfile, Docker Compose with Postgres, and a Liquibase changelog for the `job` table.
-2. **CI early (GitHub Actions focus):** a workflow that builds the app and the Docker image on every push. Grow it as tests are added.
-3. **First source:** a Greenhouse client for one company. Normalize, save, and dedupe.
-4. **More sources:** Lever, then Ashby, then the discovery API.
-5. **Filters:** one rule class per filter.
-6. **Email:** a digest template and Spring Mail, sent to myself.
-7. **Claude scoring (LLM focus):** prompt, structured output, validation, caching, daily cap, and fallback.
-8. **Settings** stored in the database, plus REST endpoints.
-9. **React UI:** settings, watchlist, profile, and results pages, plus Run now.
-10. **README and ADRs.**
+MVP first: Greenhouse for one company, two filters, and a daily email, before anything else. Until CI, I build locally and commits are optional.
+
+1. **Foundation (Docker focus):** Spring Boot project, Dockerfile, Docker Compose with Postgres, and a Liquibase changelog for the `job` table. *(Done.)*
+2. **First source:** a Greenhouse client for one company (slug in `application.properties`). Normalize, save, dedupe on id, and `POST /api/runs`. *(Done.)*
+3. **First filters:** recency (72 hours) and title keywords. One rule class per filter. *(Done.)*
+4. **Email:** a digest template and Spring Mail, sent to myself, with mark-as-sent and `@Scheduled`. **This completes the MVP.** *(Done.)*
+5. **CI (GitHub Actions focus):** a workflow that builds the app, runs the unit tests, and builds the Docker image on every push.
+6. **Claude scoring (LLM focus):** between the filters and the email. Prompt, structured output, validation, caching, daily cap, and fallback.
+7. **Remaining filters:** tech stack, location, and pay.
+8. **More sources:** Lever, then Ashby, then the discovery API.
+9. **Settings** stored in the database (including the watchlist), plus REST endpoints.
+10. **React UI:** settings, watchlist, profile, and results pages, plus Run now.
+11. **README.**
 
 **Definition of done for each step:**
 - It's built and working.
@@ -110,12 +113,15 @@ Ask the "you or me?" question at the start of each step, and before each signifi
 
 Before marking a step done, offer a quick explain-it-back check. It's required for the three focus areas.
 
-## ADR candidates
+## Key decisions
+Not written up as documents. I should be able to explain each one and its trade-offs on my own.
 - Running cheap filters before the LLM, for cost and speed.
+- Filtering before storing: the table holds only screened jobs, at the cost of no history of rejected ones.
 - Structured output and validation, including what happens on bad JSON or an API failure.
-- Dedupe strategy: ids vs. normalized company + title.
+- Dedupe on (source, externalId) only, and why reposts are allowed through.
 - Anthropic Java SDK vs. plain `RestClient`.
 - Settings stored in the database vs. a config file.
+- Hourly checks with a once-a-day guard (stored in `pipeline_run`) vs. one fixed run time, and why a failed email doesn't count as today's run.
 
 ## Secrets and privacy
 - API keys and the Gmail app password go in `.env`, which is git-ignored. Commit a `.env.example` with placeholder values.
