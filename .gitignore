@@ -9,3 +9,6 @@ target/
 
 # Frontend dependencies
 node_modules/
+
+# Claude Code project instructions, kept local only
+/CLAUDE.md
