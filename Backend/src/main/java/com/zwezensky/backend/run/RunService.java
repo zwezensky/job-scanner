@@ -1,6 +1,6 @@
 package com.zwezensky.backend.run;
 
-import com.zwezensky.backend.digest.DigestProperties;
+import com.zwezensky.backend.BusinessDay;
 import com.zwezensky.backend.digest.DigestService;
 import com.zwezensky.backend.filter.JobFilterService;
 import com.zwezensky.backend.job.IngestResult;
@@ -17,8 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +33,7 @@ public class RunService {
     private final JobIngestService jobIngestService;
     private final DigestService digestService;
     private final PipelineRunRepository pipelineRunRepository;
-    private final DigestProperties digestProperties;
+    private final BusinessDay businessDay;
     private final Clock clock;
 
     public RunService(GreenhouseProperties greenhouseProperties,
@@ -45,7 +43,7 @@ public class RunService {
                       JobIngestService jobIngestService,
                       DigestService digestService,
                       PipelineRunRepository pipelineRunRepository,
-                      DigestProperties digestProperties,
+                      BusinessDay businessDay,
                       Clock clock) {
         this.greenhouseProperties = greenhouseProperties;
         this.greenhouseClient = greenhouseClient;
@@ -54,7 +52,7 @@ public class RunService {
         this.jobIngestService = jobIngestService;
         this.digestService = digestService;
         this.pipelineRunRepository = pipelineRunRepository;
-        this.digestProperties = digestProperties;
+        this.businessDay = businessDay;
         this.clock = clock;
     }
 
@@ -63,8 +61,7 @@ public class RunService {
      * checks still send at most one email a day. A run whose email failed doesn't count.
      */
     public synchronized void runIfNotDoneToday() {
-        Instant startOfToday = startOfDay(clock.instant(), digestProperties.timeZone());
-        if (pipelineRunRepository.existsByEmailSentTrueAndFinishedAtGreaterThanEqual(startOfToday)) {
+        if (pipelineRunRepository.existsByEmailSentTrueAndFinishedAtGreaterThanEqual(businessDay.startOfToday())) {
             log.info("Skipping scheduled run: today's digest was already sent");
             return;
         }
@@ -107,9 +104,5 @@ public class RunService {
         pipelineRunRepository.save(new PipelineRun(trigger, startedAt, clock.instant(), result));
         log.info("Run finished ({}): {}", trigger, result);
         return result;
-    }
-
-    static Instant startOfDay(Instant now, ZoneId zone) {
-        return LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant();
     }
 }

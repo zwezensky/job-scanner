@@ -1,5 +1,7 @@
 package com.zwezensky.backend.scoring;
 
+import com.anthropic.errors.AnthropicException;
+import com.zwezensky.backend.BusinessDay;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobRepository;
 import com.zwezensky.backend.job.ScoringStatus;
@@ -8,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.util.List;
 
 @Service
 public class JobScoringService {
@@ -17,18 +20,57 @@ public class JobScoringService {
 
     private final ClaudeScorerService claudeScorerService;
     private final JobRepository jobRepository;
+    private final ScoringProperties scoringProperties;
+    private final BusinessDay businessDay;
     private final Clock clock;
 
-    public JobScoringService(ClaudeScorerService claudeScorerService, JobRepository jobRepository, Clock clock) {
+    public JobScoringService(ClaudeScorerService claudeScorerService,
+                             JobRepository jobRepository,
+                             ScoringProperties scoringProperties,
+                             BusinessDay businessDay,
+                             Clock clock) {
         this.claudeScorerService = claudeScorerService;
         this.jobRepository = jobRepository;
+        this.scoringProperties = scoringProperties;
+        this.businessDay = businessDay;
         this.clock = clock;
     }
 
-    public void scoreAndSave(String profile, Job job) {
-        if (job.getScoringStatus() != ScoringStatus.UNSCORED) {
-            return;
+    // Never throws for Claude problems: jobs it can't score stay UNSCORED, so the digest still goes out.
+    public ScoringSummary scoreJobs(String profile, List<Job> jobs) {
+        List<Job> unscoredJobs = jobs.stream()
+                .filter(job -> job.getScoringStatus() == ScoringStatus.UNSCORED)
+                .toList();
+        long jobsScoredToday = jobRepository.countByScoredAtGreaterThanEqual(businessDay.startOfToday());
+        int scored = 0;
+        int needsReview = 0;
+
+        for (Job job : unscoredJobs) {
+            if (jobsScoredToday >= scoringProperties.dailyJobCap()) {
+                log.warn("Daily scoring cap of {} jobs reached; the rest wait for tomorrow",
+                        scoringProperties.dailyJobCap());
+                break;
+            }
+            try {
+                ScoringStatus status = scoreAndSave(profile, job);
+                jobsScoredToday++;
+                if (status == ScoringStatus.SCORED) {
+                    scored++;
+                } else {
+                    needsReview++;
+                }
+            } catch (AnthropicException e) {
+                log.warn("Claude API unavailable, leaving the remaining jobs unscored: {}", e.getMessage());
+                break;
+            }
         }
+
+        ScoringSummary summary = new ScoringSummary(scored, needsReview, unscoredJobs.size() - scored - needsReview);
+        log.info("Scoring finished: {}", summary);
+        return summary;
+    }
+
+    private ScoringStatus scoreAndSave(String profile, Job job) {
         switch (scoreWithRetry(profile, job)) {
             case ScoringOutcome.Scored(FitResult fitResult) -> job.markScored(
                     fitResult.score(),
@@ -40,6 +82,7 @@ public class JobScoringService {
                     job.markNeedsReview(failureReason, clock.instant());
         }
         jobRepository.save(job);
+        return job.getScoringStatus();
     }
 
     private ScoringOutcome scoreWithRetry(String profile, Job job) {

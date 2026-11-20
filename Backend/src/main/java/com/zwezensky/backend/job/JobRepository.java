@@ -22,4 +22,6 @@ public interface JobRepository extends JpaRepository<Job, Long> {
             order by coalesce(j.postedAt, j.createdAt) desc
             """)
     List<Job> findUnsentSince(Instant since, Limit limit);
+
+    long countByScoredAtGreaterThanEqual(Instant since);
 }

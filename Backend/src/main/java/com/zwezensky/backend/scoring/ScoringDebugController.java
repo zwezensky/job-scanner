@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.List;
 
 // Temporary: scores one stored job by hand. Removed in 6g, once scoring runs in the pipeline.
 @RestController
@@ -33,7 +34,7 @@ public class ScoringDebugController {
     public StoredScore scoreJob(@PathVariable Long id) {
         Job job = jobRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        jobScoringService.scoreAndSave(candidateProfileService.loadProfileText(), job);
+        jobScoringService.scoreJobs(candidateProfileService.loadProfileText(), List.of(job));
         return StoredScore.from(job);
     }
 
