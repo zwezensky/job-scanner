@@ -15,21 +15,21 @@ import org.springframework.web.server.ResponseStatusException;
 public class ScoringDebugController {
 
     private final JobRepository jobRepository;
-    private final ClaudeScorerService claudeScorerService;
+    private final JobScoringService jobScoringService;
     private final CandidateProfileService candidateProfileService;
 
     public ScoringDebugController(JobRepository jobRepository,
-                                  ClaudeScorerService claudeScorerService,
+                                  JobScoringService jobScoringService,
                                   CandidateProfileService candidateProfileService) {
         this.jobRepository = jobRepository;
-        this.claudeScorerService = claudeScorerService;
+        this.jobScoringService = jobScoringService;
         this.candidateProfileService = candidateProfileService;
     }
 
     @PostMapping("/{id}/score")
-    public FitResult scoreJob(@PathVariable Long id) {
+    public ScoringOutcome scoreJob(@PathVariable Long id) {
         Job job = jobRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return claudeScorerService.scoreJob(candidateProfileService.loadProfileText(), job);
+        return jobScoringService.scoreJob(candidateProfileService.loadProfileText(), job);
     }
 }

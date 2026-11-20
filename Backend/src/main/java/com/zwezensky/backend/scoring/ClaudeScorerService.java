@@ -1,6 +1,7 @@
 package com.zwezensky.backend.scoring;
 
 import com.anthropic.client.AnthropicClient;
+import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
@@ -45,11 +46,23 @@ public class ClaudeScorerService {
             throw new ScoringException("Claude stopped with reason: " + stopReason);
         }
 
-        return claudeResponse.content().stream()
-                .flatMap(block -> block.text().stream())
-                .map(StructuredTextBlock::text)
-                .findFirst()
-                .orElseThrow(() -> new ScoringException("Claude's reply had no text block"));
+        try {
+            return claudeResponse.content().stream()
+                    .flatMap(block -> block.text().stream())
+                    .map(StructuredTextBlock::text)
+                    .findFirst()
+                    .orElseThrow(() -> new ScoringException("Claude's reply had no text block"));
+        } catch (AnthropicInvalidDataException e) {
+            throw new ScoringException("Claude's reply was not a valid FitResult: " + rootCauseMessage(e), e);
+        }
+    }
+
+    private static String rootCauseMessage(Throwable throwable) {
+        Throwable rootCause = throwable;
+        while (rootCause.getCause() != null) {
+            rootCause = rootCause.getCause();
+        }
+        return rootCause.getMessage();
     }
 
     StructuredMessageCreateParams<FitResult> buildRequestParams(String profile, Job job) {
