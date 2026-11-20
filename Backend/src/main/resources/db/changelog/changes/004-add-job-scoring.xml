@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="004-add-job-scoring" author="zwezensky">
+        <addColumn tableName="job">
+            <column name="scoring_status" type="VARCHAR(16)" defaultValue="UNSCORED">
+                <constraints nullable="false"/>
+            </column>
+            <column name="score" type="INTEGER"/>
+            <column name="fit" type="TEXT"/>
+            <column name="watch" type="TEXT"/>
+            <column name="exclude_reason" type="TEXT"/>
+            <column name="scoring_failure" type="TEXT"/>
+            <column name="scored_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

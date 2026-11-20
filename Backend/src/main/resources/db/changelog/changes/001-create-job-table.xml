@@ -40,7 +40,6 @@
             </column>
         </createTable>
 
-        <!-- A board's own id identifies a posting, so the same one is never stored twice. -->
         <addUniqueConstraint tableName="job"
                              columnNames="source, external_id"
                              constraintName="uq_job_source_external_id"/>

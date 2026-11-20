@@ -66,6 +66,27 @@ public class Job {
     @Column(name = "sent_at")
     private Instant sentAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "scoring_status", nullable = false, length = 16)
+    private ScoringStatus scoringStatus = ScoringStatus.UNSCORED;
+
+    private Integer score;
+
+    @Column(columnDefinition = "text")
+    private String fit;
+
+    @Column(columnDefinition = "text")
+    private String watch;
+
+    @Column(name = "exclude_reason", columnDefinition = "text")
+    private String excludeReason;
+
+    @Column(name = "scoring_failure", columnDefinition = "text")
+    private String scoringFailure;
+
+    @Column(name = "scored_at")
+    private Instant scoredAt;
+
     protected Job() {
     }
 
@@ -151,5 +172,49 @@ public class Job {
 
     public void markSent(Instant sentAt) {
         this.sentAt = sentAt;
+    }
+
+    public ScoringStatus getScoringStatus() {
+        return scoringStatus;
+    }
+
+    public Integer getScore() {
+        return score;
+    }
+
+    public String getFit() {
+        return fit;
+    }
+
+    public String getWatch() {
+        return watch;
+    }
+
+    public String getExcludeReason() {
+        return excludeReason;
+    }
+
+    public String getScoringFailure() {
+        return scoringFailure;
+    }
+
+    public Instant getScoredAt() {
+        return scoredAt;
+    }
+
+    public void markScored(int score, String fit, String watch, String excludeReason, Instant scoredAt) {
+        this.scoringStatus = ScoringStatus.SCORED;
+        this.score = score;
+        this.fit = fit;
+        this.watch = watch;
+        this.excludeReason = excludeReason;
+        this.scoringFailure = null;
+        this.scoredAt = scoredAt;
+    }
+
+    public void markNeedsReview(String scoringFailure, Instant scoredAt) {
+        this.scoringStatus = ScoringStatus.NEEDS_REVIEW;
+        this.scoringFailure = scoringFailure;
+        this.scoredAt = scoredAt;
     }
 }
