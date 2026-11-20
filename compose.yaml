@@ -1,60 +1,28 @@
-# compose.yaml - tells Docker which containers to run for this project.
-#
-# YAML IN 3 RULES
-#   1. "key: value" sets a value.
-#   2. Indentation (2 spaces, never tabs) means "belongs to the line above".
-#   3. A line starting with "- " is one item in a list.
-#
-# COMMANDS (run them from this folder)
-#   docker compose up -d     start everything in the background
-#   docker compose ps        show what is running
-#   docker compose logs db   show the database's output
-#   docker compose down      stop and remove the containers (data is kept)
-
-# "services" is the list of containers. Each key under it is one container.
 services:
-
-  # "db" is a name we choose. It is how other containers will find this one.
   db:
-
-    # image = which ready-made package to download and run, as name:version.
     image: postgres:17
     restart: unless-stopped
 
-    # environment = settings passed into the container. The postgres image
-    # reads these three on its first start and creates the database and user.
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
 
-    # A container has its own private network. ports opens a door:
-    # "port on your Mac:port inside the container". Postgres listens on 5432
-    # inside the container.
     ports:
       - "5432:5432"
 
-    # Without this, the database is erased when the container is removed.
     volumes:
       - db-data:/var/lib/postgresql/data
 
-    # Docker runs this command inside the container every few seconds.
-    # pg_isready comes with Postgres and succeeds once it accepts connections.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  # "app" is the Spring Boot backend. It is a second service, so it runs in
-  # its own container, side by side with db.
   app:
-
-    # build = instead of downloading an image (like "image: postgres:17"),
     build: ./Backend
 
-    # The app reads these to connect to the database (see the
-    # spring.datasource lines in Backend/src/main/resources/application.properties).
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -65,22 +33,16 @@ services:
       DIGEST_TO: ${DIGEST_TO:-}
       # An empty value would break the schedule, so repeat the default from application.properties.
       RUN_CRON: ${RUN_CRON:-0 0 9-23 * * *}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
-    # Same idea as db's ports: "port on your Mac:port inside the container".
-    # Use the port from EXPOSE in the Dockerfile, on both sides.
     ports:
       - "8080:8080"
 
-    # depends_on = start db before app. "condition: service_healthy" goes
-    # further: wait until db's healthcheck passes, not just until its
-    # container starts.
     depends_on:
       db:
         condition: service_healthy
 
-    # Start again whenever Docker Desktop starts, unless stopped by hand.
     restart: unless-stopped
 
-# Volumes used above have to be declared here, at the far left (no indent).
 volumes:
   db-data:
