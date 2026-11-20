@@ -1,6 +1,9 @@
 # Secrets (API keys, Gmail app password) - commit .env.example instead
 .env
 
+# My real candidate profile - sample-profile.md is the committed example
+/profile.md
+
 # IntelliJ project files
 .idea/
 

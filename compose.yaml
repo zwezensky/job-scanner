@@ -34,6 +34,18 @@ services:
       # An empty value would break the schedule, so repeat the default from application.properties.
       RUN_CRON: ${RUN_CRON:-0 0 9-23 * * *}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      PROFILE_PATH: /app/profile.md
+
+    # Mounts the git-ignored profile.md read-only, so it's never baked into the image.
+    # create_host_path: false makes "up" fail if the file is missing, instead of
+    # Docker silently creating an empty folder named profile.md.
+    volumes:
+      - type: bind
+        source: ./profile.md
+        target: /app/profile.md
+        read_only: true
+        bind:
+          create_host_path: false
 
     ports:
       - "8080:8080"

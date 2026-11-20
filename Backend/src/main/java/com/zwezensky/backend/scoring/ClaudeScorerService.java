@@ -10,22 +10,29 @@ import com.anthropic.models.messages.StructuredOutputConfig;
 import com.anthropic.models.messages.StructuredTextBlock;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.PayRangeFormatter;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 @Service
 public class ClaudeScorerService {
 
-    // Placeholder
-    private static final String SYSTEM_PROMPT = "You rate how well a job posting fits a candidate. Be honest and specific.";
-
     private final AnthropicClient client;
     private final ScoringProperties properties;
+    private final String systemPrompt;
 
-    public ClaudeScorerService(AnthropicClient client, ScoringProperties properties) {
+    // The system prompt is read once at startup; a missing file fails startup.
+    public ClaudeScorerService(AnthropicClient client,
+                               ScoringProperties properties,
+                               @Value("classpath:prompts/scoring-system-prompt.md") Resource systemPromptFile)
+            throws IOException {
         this.client = client;
         this.properties = properties;
+        this.systemPrompt = systemPromptFile.getContentAsString(StandardCharsets.UTF_8);
     }
 
     public FitResult scoreJob(String profile, Job job) {
@@ -49,7 +56,7 @@ public class ClaudeScorerService {
         return MessageCreateParams.builder()
                 .model(properties.model())
                 .maxTokens(properties.maxTokens())
-                .system(SYSTEM_PROMPT)
+                .system(systemPrompt)
                 .outputConfig(StructuredOutputConfig.<FitResult>builder()
                         .format(FitResult.class)
                         .effort(OutputConfig.Effort.of(properties.effort()))
