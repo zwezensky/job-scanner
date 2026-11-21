@@ -33,35 +33,32 @@ public class DigestEmailFormatter {
         }
 
         String subject = "JobScanner " + today + ": " + jobs.size() + (jobs.size() == 1 ? " new match" : " new matches");
-        StringBuilder html = new StringBuilder("""
-                <table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">
-                <tr style="text-align:left;border-bottom:1px solid #ccc">\
-                <th>Score</th><th>Company</th><th>Title</th><th>Location</th><th>Pay</th><th>Posted</th></tr>
-                """);
+        // One stacked block per job instead of a wide table, so it reads on a phone.
+        // Styles are inline because many mail clients drop <style> tags.
+        StringBuilder html = new StringBuilder(
+                "<div style=\"max-width:600px;font-family:sans-serif;font-size:15px;line-height:1.4;color:#222\">\n");
         for (Job job : jobs) {
-            boolean scored = job.getScoringStatus() == ScoringStatus.SCORED;
-            html.append(scored ? "<tr>" : "<tr style=\"border-bottom:1px solid #eee\">")
-                    .append(cell(scoreLabel(job)))
-                    .append(cell(htmlEscape(job.getCompany())))
-                    .append(cell("<a href=\"" + htmlEscape(job.getUrl()) + "\">" + htmlEscape(job.getTitle()) + "</a>"))
-                    .append(cell(htmlEscape(orDash(job.getLocation()))))
-                    .append(cell(PayRangeFormatter.format(job.getPayMin(), job.getPayMax())))
-                    .append(cell(posted(job.getPostedAt())))
-                    .append("</tr>\n");
-            if (scored) {
-                html.append("<tr style=\"border-bottom:1px solid #eee\"><td></td><td colspan=\"5\">")
-                        .append("<b>Fit:</b> ").append(htmlEscape(job.getFit())).append("<br>")
-                        .append("<b>Watch:</b> ").append(htmlEscape(job.getWatch()))
-                        .append("</td></tr>\n");
+            html.append("<div style=\"padding:12px 0;border-bottom:1px solid #ddd\">")
+                    .append("<div style=\"font-size:16px;font-weight:bold\"><a href=\"").append(htmlEscape(job.getUrl()))
+                    .append("\">").append(htmlEscape(job.getTitle())).append("</a></div>")
+                    .append("<div style=\"color:#555\">").append(htmlEscape(job.getCompany()))
+                    .append(" · ").append(htmlEscape(orDash(job.getLocation()))).append("</div>")
+                    .append("<div style=\"color:#555\">").append(scoreLabel(job))
+                    .append(" · ").append(PayRangeFormatter.format(job.getPayMin(), job.getPayMax()))
+                    .append(" · Posted ").append(posted(job.getPostedAt())).append("</div>");
+            if (job.getScoringStatus() == ScoringStatus.SCORED) {
+                html.append("<div style=\"margin-top:6px\"><b>Fit:</b> ").append(htmlEscape(job.getFit())).append("</div>")
+                        .append("<div><b>Watch:</b> ").append(htmlEscape(job.getWatch())).append("</div>");
             }
+            html.append("</div>\n");
         }
-        html.append("</table>");
+        html.append("</div>");
         return new DigestEmail(subject, html.toString());
     }
 
     private static String scoreLabel(Job job) {
         return switch (job.getScoringStatus()) {
-            case SCORED -> "<b>" + job.getScore() + "</b>";
+            case SCORED -> "<b style=\"color:#222\">Score " + job.getScore() + "</b>";
             case NEEDS_REVIEW -> "Needs review";
             case UNSCORED -> "Unscored";
         };
@@ -73,9 +70,5 @@ public class DigestEmailFormatter {
 
     private static String orDash(String value) {
         return value == null ? "—" : value;
-    }
-
-    private static String cell(String content) {
-        return "<td>" + content + "</td>";
     }
 }
