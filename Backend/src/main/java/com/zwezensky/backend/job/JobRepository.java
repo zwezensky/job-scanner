@@ -1,6 +1,5 @@
 package com.zwezensky.backend.job;
 
-import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -21,7 +20,7 @@ public interface JobRepository extends JpaRepository<Job, Long> {
             where j.sentAt is null and coalesce(j.postedAt, j.createdAt) >= :since
             order by coalesce(j.postedAt, j.createdAt) desc
             """)
-    List<Job> findUnsentSince(Instant since, Limit limit);
+    List<Job> findUnsentSince(Instant since);
 
     long countByScoredAtGreaterThanEqual(Instant since);
 }

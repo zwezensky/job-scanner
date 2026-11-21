@@ -9,5 +9,6 @@
     <include file="changes/002-add-job-sent-at.xml" relativeToChangelogFile="true"/>
     <include file="changes/003-create-pipeline-run-table.xml" relativeToChangelogFile="true"/>
     <include file="changes/004-add-job-scoring.xml" relativeToChangelogFile="true"/>
+    <include file="changes/005-add-pipeline-run-scoring.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

@@ -19,28 +19,41 @@ public class JobScoringService {
     private static final int MAX_ATTEMPTS = 2;
 
     private final ClaudeScorerService claudeScorerService;
+    private final CandidateProfileService candidateProfileService;
     private final JobRepository jobRepository;
     private final ScoringProperties scoringProperties;
     private final BusinessDay businessDay;
     private final Clock clock;
 
     public JobScoringService(ClaudeScorerService claudeScorerService,
+                             CandidateProfileService candidateProfileService,
                              JobRepository jobRepository,
                              ScoringProperties scoringProperties,
                              BusinessDay businessDay,
                              Clock clock) {
         this.claudeScorerService = claudeScorerService;
+        this.candidateProfileService = candidateProfileService;
         this.jobRepository = jobRepository;
         this.scoringProperties = scoringProperties;
         this.businessDay = businessDay;
         this.clock = clock;
     }
 
-    // Never throws for Claude problems: jobs it can't score stay UNSCORED, so the digest still goes out.
-    public ScoringSummary scoreJobs(String profile, List<Job> jobs) {
+    // Never throws for Claude or profile problems: jobs it can't score stay UNSCORED, so the digest still goes out.
+    public ScoringSummary scoreJobs(List<Job> jobs) {
         List<Job> unscoredJobs = jobs.stream()
                 .filter(job -> job.getScoringStatus() == ScoringStatus.UNSCORED)
                 .toList();
+        if (unscoredJobs.isEmpty()) {
+            return new ScoringSummary(0, 0, 0);
+        }
+        String profile;
+        try {
+            profile = candidateProfileService.loadProfileText();
+        } catch (IllegalStateException e) {
+            log.error("Skipping scoring: {}", e.getMessage());
+            return new ScoringSummary(0, 0, unscoredJobs.size());
+        }
         long jobsScoredToday = jobRepository.countByScoredAtGreaterThanEqual(businessDay.startOfToday());
         int scored = 0;
         int needsReview = 0;

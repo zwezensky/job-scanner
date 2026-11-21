@@ -42,6 +42,15 @@ public class PipelineRun {
     @Column(nullable = false)
     private int skipped;
 
+    @Column(name = "jobs_scored", nullable = false)
+    private int jobsScored;
+
+    @Column(name = "jobs_needing_review", nullable = false)
+    private int jobsNeedingReview;
+
+    @Column(name = "jobs_left_unscored", nullable = false)
+    private int jobsLeftUnscored;
+
     @Column(name = "email_sent", nullable = false)
     private boolean emailSent;
 
@@ -59,6 +68,9 @@ public class PipelineRun {
         this.matched = result.matched();
         this.saved = result.saved();
         this.skipped = result.skipped();
+        this.jobsScored = result.scoring().scored();
+        this.jobsNeedingReview = result.scoring().needsReview();
+        this.jobsLeftUnscored = result.scoring().leftUnscored();
         this.emailSent = result.emailSent();
         this.emailedJobs = result.emailedJobs();
     }

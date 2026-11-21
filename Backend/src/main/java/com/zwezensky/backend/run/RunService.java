@@ -7,6 +7,8 @@ import com.zwezensky.backend.job.IngestResult;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobIngestService;
 import com.zwezensky.backend.job.JobSource;
+import com.zwezensky.backend.scoring.JobScoringService;
+import com.zwezensky.backend.scoring.ScoringSummary;
 import com.zwezensky.backend.source.greenhouse.GreenhouseClient;
 import com.zwezensky.backend.source.greenhouse.GreenhouseNormalizer;
 import com.zwezensky.backend.source.greenhouse.GreenhouseProperties;
@@ -31,6 +33,7 @@ public class RunService {
     private final GreenhouseNormalizer greenhouseNormalizer;
     private final JobFilterService jobFilterService;
     private final JobIngestService jobIngestService;
+    private final JobScoringService jobScoringService;
     private final DigestService digestService;
     private final PipelineRunRepository pipelineRunRepository;
     private final BusinessDay businessDay;
@@ -41,6 +44,7 @@ public class RunService {
                       GreenhouseNormalizer greenhouseNormalizer,
                       JobFilterService jobFilterService,
                       JobIngestService jobIngestService,
+                      JobScoringService jobScoringService,
                       DigestService digestService,
                       PipelineRunRepository pipelineRunRepository,
                       BusinessDay businessDay,
@@ -50,6 +54,7 @@ public class RunService {
         this.greenhouseNormalizer = greenhouseNormalizer;
         this.jobFilterService = jobFilterService;
         this.jobIngestService = jobIngestService;
+        this.jobScoringService = jobScoringService;
         this.digestService = digestService;
         this.pipelineRunRepository = pipelineRunRepository;
         this.businessDay = businessDay;
@@ -90,6 +95,8 @@ public class RunService {
 
         IngestResult ingest = jobIngestService.ingest(JobSource.GREENHOUSE, matched);
 
+        ScoringSummary scoring = jobScoringService.scoreJobs(digestService.findCandidates());
+
         // The saved jobs are already committed, so a mail failure only delays them to the next run.
         boolean emailSent = false;
         int emailedJobs = 0;
@@ -100,7 +107,8 @@ public class RunService {
             log.error("Digest email failed; jobs stay unsent for the next run: {}", e.getMessage());
         }
 
-        RunResult result = new RunResult(fetched, matched.size(), ingest.saved(), ingest.skipped(), emailSent, emailedJobs);
+        RunResult result = new RunResult(
+                fetched, matched.size(), ingest.saved(), ingest.skipped(), scoring, emailSent, emailedJobs);
         pipelineRunRepository.save(new PipelineRun(trigger, startedAt, clock.instant(), result));
         log.info("Run finished ({}): {}", trigger, result);
         return result;
