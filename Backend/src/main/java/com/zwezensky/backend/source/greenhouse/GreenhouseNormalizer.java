@@ -2,6 +2,9 @@ package com.zwezensky.backend.source.greenhouse;
 
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobSource;
+import com.zwezensky.backend.source.PayRange;
+import com.zwezensky.backend.source.PostingText;
+import com.zwezensky.backend.source.UsdSalaryParser;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -12,16 +15,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+
+import static com.zwezensky.backend.source.PostingText.blankToNull;
 
 @Component
 public class GreenhouseNormalizer {
-
-    // "$185,000" or "$185,000 USD". Other currencies don't match, so they're ignored.
-    private static final Pattern US_DOLLARS = Pattern.compile("\\$([\\d,]+)(?:\\.\\d{2})?(?:\\s*USD)?");
-    // Smaller amounts are hourly rates, which can't be compared with an annual pay floor.
-    private static final int MIN_ANNUAL_PAY = 10_000;
 
     /** Returns empty when the posting has no title or URL, since a Job requires both. */
     public Optional<Job> normalize(GreenhouseResponse.Posting posting, String boardSlug) {
@@ -48,7 +46,7 @@ public class GreenhouseNormalizer {
                 pay.map(PayRange::max).orElse(null),
                 postedAt,
                 url,
-                content.flatMap(GreenhouseNormalizer::toPlainText).orElse(null)));
+                content.map(PostingText::textOf).orElse(null)));
     }
 
     static boolean isRemote(String location) {
@@ -63,11 +61,6 @@ public class GreenhouseNormalizer {
         return Optional.of(Jsoup.parse(Parser.unescapeEntities(escapedHtml, false)));
     }
 
-    private static Optional<String> toPlainText(Document content) {
-        String text = content.text().replace('\u00a0', ' ').strip();
-        return text.isEmpty() ? Optional.empty() : Optional.of(text);
-    }
-
     /**
      * Greenhouse's pay transparency block: one div.pay-range per pay zone, each holding a min span,
      * a divider span, and a max span. Several zones combine into the lowest min and highest max.
@@ -76,30 +69,14 @@ public class GreenhouseNormalizer {
         return content.select(".pay-range").stream()
                 .map(GreenhouseNormalizer::annualUsdRange)
                 .flatMap(Optional::stream)
-                .reduce((a, b) -> new PayRange(Math.min(a.min(), b.min()), Math.max(a.max(), b.max())));
+                .reduce(PayRange::widenedBy);
     }
 
     private static Optional<PayRange> annualUsdRange(Element payRange) {
         List<Integer> amounts = payRange.select("span:not(.divider)").stream()
-                .map(span -> annualUsd(span.text()))
+                .map(span -> UsdSalaryParser.parseAnnualAmount(span.text()))
                 .flatMap(Optional::stream)
                 .toList();
         return amounts.size() == 2 ? Optional.of(new PayRange(amounts.get(0), amounts.get(1))) : Optional.empty();
-    }
-
-    private static Optional<Integer> annualUsd(String text) {
-        Matcher matcher = US_DOLLARS.matcher(text.strip());
-        if (!matcher.matches()) {
-            return Optional.empty();
-        }
-        int dollars = Integer.parseInt(matcher.group(1).replace(",", ""));
-        return dollars >= MIN_ANNUAL_PAY ? Optional.of(dollars) : Optional.empty();
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
-    }
-
-    private record PayRange(int min, int max) {
     }
 }
