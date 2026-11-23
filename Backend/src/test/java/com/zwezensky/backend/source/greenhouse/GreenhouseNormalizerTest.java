@@ -42,8 +42,37 @@ class GreenhouseNormalizerTest {
                 + "&lt;p&gt;Java &amp;amp; React,&amp;nbsp;remote&lt;/p&gt;"
                 + "&lt;ul&gt;&lt;li&gt;5+ years&lt;/li&gt;&lt;/ul&gt;";
 
-        assertThat(GreenhouseNormalizer.toPlainText(content))
+        assertThat(jobWithContent(content).getDescription())
                 .isEqualTo("About us Java & React, remote 5+ years");
+    }
+
+    @Test
+    void readsPayFromPayRangeBlock() {
+        Job job = jobWithContent(payRanges("$115,000", "$185,000 USD"));
+
+        assertThat(job.getPayMin()).isEqualTo(115_000);
+        assertThat(job.getPayMax()).isEqualTo(185_000);
+    }
+
+    @Test
+    void combinesPayZonesIntoWidestRange() {
+        Job job = jobWithContent(payRanges("$140,000", "$190,000 USD", "$160,000", "$215,000 USD"));
+
+        assertThat(job.getPayMin()).isEqualTo(140_000);
+        assertThat(job.getPayMax()).isEqualTo(215_000);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "$45, $60 USD",
+            "$150,000 CAD, $190,000 CAD",
+            "€80,000, €100,000"
+    })
+    void ignoresHourlyAndNonUsdPay(String min, String max) {
+        Job job = jobWithContent(payRanges(min, max));
+
+        assertThat(job.getPayMin()).isNull();
+        assertThat(job.getPayMax()).isNull();
     }
 
     @ParameterizedTest
@@ -79,6 +108,23 @@ class GreenhouseNormalizerTest {
 
         assertThat(normalizer.normalize(noTitle, "acme")).isEqualTo(Optional.empty());
         assertThat(normalizer.normalize(noUrl, "acme")).isEqualTo(Optional.empty());
+    }
+
+    private Job jobWithContent(String escapedHtml) {
+        return normalizer.normalize(posting("Acme", "Engineer", "Remote", "https://example.com/1", null, escapedHtml), "acme")
+                .orElseThrow();
+    }
+
+    // Greenhouse's pay transparency markup, escaped the way the API sends it. Takes min, max pairs.
+    private static String payRanges(String... amounts) {
+        StringBuilder html = new StringBuilder("<p>Build things</p><div class=\"pay-input\">");
+        for (int i = 0; i < amounts.length; i += 2) {
+            html.append("<div class=\"pay-range\"><span>").append(amounts[i])
+                    .append("</span><span class=\"divider\">&mdash;</span><span>").append(amounts[i + 1])
+                    .append("</span></div>");
+        }
+        html.append("</div>");
+        return html.toString().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static GreenhouseResponse.Posting posting(String company, String title, String location,

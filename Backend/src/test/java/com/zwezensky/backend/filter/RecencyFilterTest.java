@@ -18,7 +18,8 @@ class RecencyFilterTest {
 
     private final RecencyFilter filter = new RecencyFilter(
             Clock.fixed(NOW, ZoneOffset.UTC),
-            new FilterProperties(Duration.ofHours(72), List.of(), List.of()));
+            new FilterProperties(Duration.ofHours(72), List.of(), List.of(),
+                    List.of(), List.of(), List.of(), List.of(), 0));
 
     @Test
     void acceptsJobPostedInsideWindow() {

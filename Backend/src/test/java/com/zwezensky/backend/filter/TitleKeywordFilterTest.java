@@ -39,7 +39,8 @@ class TitleKeywordFilterTest {
     }
 
     private static TitleKeywordFilter filterWith(List<String> keywords, List<String> excluded) {
-        return new TitleKeywordFilter(new FilterProperties(Duration.ofHours(72), keywords, excluded));
+        return new TitleKeywordFilter(new FilterProperties(Duration.ofHours(72), keywords, excluded,
+                List.of(), List.of(), List.of(), List.of(), 0));
     }
 
     private static Job jobTitled(String title) {
