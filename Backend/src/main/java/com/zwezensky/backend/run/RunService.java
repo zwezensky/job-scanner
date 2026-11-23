@@ -6,13 +6,9 @@ import com.zwezensky.backend.filter.JobFilterService;
 import com.zwezensky.backend.job.IngestResult;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobIngestService;
-import com.zwezensky.backend.job.JobSource;
 import com.zwezensky.backend.scoring.JobScoringService;
 import com.zwezensky.backend.scoring.ScoringSummary;
-import com.zwezensky.backend.source.greenhouse.GreenhouseClient;
-import com.zwezensky.backend.source.greenhouse.GreenhouseNormalizer;
-import com.zwezensky.backend.source.greenhouse.GreenhouseProperties;
-import com.zwezensky.backend.source.greenhouse.GreenhouseResponse;
+import com.zwezensky.backend.source.JobSourceFetcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -21,16 +17,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class RunService {
 
     private static final Logger log = LoggerFactory.getLogger(RunService.class);
 
-    private final GreenhouseProperties greenhouseProperties;
-    private final GreenhouseClient greenhouseClient;
-    private final GreenhouseNormalizer greenhouseNormalizer;
+    private final List<JobSourceFetcher> jobSourceFetchers;
     private final JobFilterService jobFilterService;
     private final JobIngestService jobIngestService;
     private final JobScoringService jobScoringService;
@@ -39,9 +32,7 @@ public class RunService {
     private final BusinessDay businessDay;
     private final Clock clock;
 
-    public RunService(GreenhouseProperties greenhouseProperties,
-                      GreenhouseClient greenhouseClient,
-                      GreenhouseNormalizer greenhouseNormalizer,
+    public RunService(List<JobSourceFetcher> jobSourceFetchers,
                       JobFilterService jobFilterService,
                       JobIngestService jobIngestService,
                       JobScoringService jobScoringService,
@@ -49,9 +40,7 @@ public class RunService {
                       PipelineRunRepository pipelineRunRepository,
                       BusinessDay businessDay,
                       Clock clock) {
-        this.greenhouseProperties = greenhouseProperties;
-        this.greenhouseClient = greenhouseClient;
-        this.greenhouseNormalizer = greenhouseNormalizer;
+        this.jobSourceFetchers = jobSourceFetchers;
         this.jobFilterService = jobFilterService;
         this.jobIngestService = jobIngestService;
         this.jobScoringService = jobScoringService;
@@ -79,21 +68,12 @@ public class RunService {
      */
     public synchronized RunResult run(RunTrigger trigger) {
         Instant startedAt = clock.instant();
-        int fetched = 0;
-        List<Job> jobs = new ArrayList<>();
-        for (String boardSlug : greenhouseProperties.boardSlugs()) {
-            List<GreenhouseResponse.Posting> postings = greenhouseClient.fetchJobs(boardSlug);
-            fetched += postings.size();
-            postings.stream()
-                    .map(posting -> greenhouseNormalizer.normalize(posting, boardSlug))
-                    .flatMap(Optional::stream)
-                    .forEach(jobs::add);
-        }
+        List<Job> jobs = fetchFromAllSources();
 
         List<Job> matched = jobFilterService.apply(jobs);
         matched.forEach(job -> log.info("Match: {} | {} | {}", job.getCompany(), job.getTitle(), job.getLocation()));
 
-        IngestResult ingest = jobIngestService.ingest(JobSource.GREENHOUSE, matched);
+        IngestResult ingest = jobIngestService.ingest(matched);
 
         ScoringSummary scoring = jobScoringService.scoreJobs(digestService.findCandidates());
 
@@ -108,9 +88,25 @@ public class RunService {
         }
 
         RunResult result = new RunResult(
-                fetched, matched.size(), ingest.saved(), ingest.skipped(), scoring, emailSent, emailedJobs);
+                jobs.size(), matched.size(), ingest.saved(), ingest.skipped(), scoring, emailSent, emailedJobs);
         pipelineRunRepository.save(new PipelineRun(trigger, startedAt, clock.instant(), result));
         log.info("Run finished ({}): {}", trigger, result);
         return result;
+    }
+
+    // A source that throws (a normalizer bug, say) is skipped, so the other sources still reach the digest.
+    private List<Job> fetchFromAllSources() {
+        List<Job> jobs = new ArrayList<>();
+        for (JobSourceFetcher fetcher : jobSourceFetchers) {
+            String sourceName = fetcher.getClass().getSimpleName();
+            try {
+                List<Job> sourceJobs = fetcher.fetchJobs();
+                log.info("{}: fetched {} jobs", sourceName, sourceJobs.size());
+                jobs.addAll(sourceJobs);
+            } catch (RuntimeException e) {
+                log.error("{}: fetch failed, skipping this source", sourceName, e);
+            }
+        }
+        return jobs;
     }
 }

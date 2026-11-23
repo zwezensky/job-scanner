@@ -3,7 +3,7 @@ package com.zwezensky.backend.run;
 import com.zwezensky.backend.scoring.ScoringSummary;
 
 /**
- * @param fetched     postings returned by the boards
+ * @param fetched     jobs returned by all sources, after normalizing
  * @param matched     postings that passed the filters
  * @param saved       matches stored for the first time
  * @param skipped     matches already stored by an earlier run
