@@ -34,6 +34,7 @@ services:
       # An empty value would break the schedule, so repeat the default from application.properties.
       RUN_CRON: ${RUN_CRON:-0 0 9-23 * * *}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      HIREBASE_API_KEY: ${HIREBASE_API_KEY:-}
       PROFILE_PATH: /app/profile.md
 
     # Mounts the git-ignored profile.md read-only, so it's never baked into the image.
