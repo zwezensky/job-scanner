@@ -2,6 +2,7 @@ package com.zwezensky.backend.filter;
 
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobSource;
+import com.zwezensky.backend.settings.FilterSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,7 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class LocationFilterTest {
 
-    private final LocationFilter filter = filterExcluding(List.of());
+    private final LocationFilter filter = new LocationFilter();
+    private final FilterSettings settings = settingsExcluding(List.of());
 
     // Location strings taken from real Greenhouse boards.
     @ParameterizedTest
@@ -36,28 +38,28 @@ class LocationFilterTest {
             "Canada, false, false"
     })
     void acceptsRemoteUsAndColorado(String location, boolean remote, boolean expected) {
-        assertThat(filter.accepts(jobAt(location, remote))).isEqualTo(expected);
+        assertThat(filter.accepts(jobAt(location, remote), settings)).isEqualTo(expected);
     }
 
     @Test
     void acceptsJobWithoutLocation() {
-        assertThat(filter.accepts(jobAt(null, false))).isTrue();
+        assertThat(filter.accepts(jobAt(null, false), settings)).isTrue();
     }
 
     @Test
     void excludedLocationWinsOverEveryOtherRule() {
-        LocationFilter excludingPuertoRico = filterExcluding(List.of("puerto rico"));
+        FilterSettings excludingPuertoRico = settingsExcluding(List.of("puerto rico"));
 
-        assertThat(excludingPuertoRico.accepts(jobAt("Remote - US, Puerto Rico", true))).isFalse();
-        assertThat(excludingPuertoRico.accepts(jobAt("Remote - US", true))).isTrue();
+        assertThat(filter.accepts(jobAt("Remote - US, Puerto Rico", true), excludingPuertoRico)).isFalse();
+        assertThat(filter.accepts(jobAt("Remote - US", true), excludingPuertoRico)).isTrue();
     }
 
-    private static LocationFilter filterExcluding(List<String> excludedLocations) {
-        return new LocationFilter(new FilterProperties(Duration.ofHours(72), List.of(), List.of(),
+    private static FilterSettings settingsExcluding(List<String> excludedLocations) {
+        return new FilterSettings(Duration.ofHours(72), List.of(), List.of(),
                 List.of(),
                 List.of("united states", "usa", "us"),
                 List.of("colorado", "co", "denver", "boulder"),
-                excludedLocations, 0));
+                excludedLocations, 0);
     }
 
     private static Job jobAt(String location, boolean remote) {

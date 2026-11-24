@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 /**
  * Matches any of a list of words as whole words, case-insensitive, with an optional plural "s":
  * "manager" matches "Managers", "staff" doesn't match "Staffing", and "java" doesn't match
- * "JavaScript". An empty or missing list matches nothing.
+ * "JavaScript". An empty list matches nothing.
  */
 final class KeywordPattern {
 
@@ -19,9 +19,6 @@ final class KeywordPattern {
     }
 
     static KeywordPattern anyWholeWord(List<String> words) {
-        if (words == null) {
-            return new KeywordPattern(Optional.empty());
-        }
         String alternatives = words.stream()
                 .map(String::strip)
                 .filter(word -> !word.isEmpty())

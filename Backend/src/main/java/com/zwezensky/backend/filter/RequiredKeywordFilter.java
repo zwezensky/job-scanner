@@ -1,24 +1,13 @@
 package com.zwezensky.backend.filter;
 
 import com.zwezensky.backend.job.Job;
+import com.zwezensky.backend.settings.FilterSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 @Component
 @Order(5)
 public class RequiredKeywordFilter implements JobFilter {
-
-    private final List<KeywordPattern> requiredGroups;
-
-    public RequiredKeywordFilter(FilterProperties properties) {
-        List<List<String>> groups = properties.requiredKeywordGroups();
-        this.requiredGroups = groups == null ? List.of() : groups.stream()
-                .map(KeywordPattern::anyWholeWord)
-                .filter(group -> !group.isEmpty())
-                .toList();
-    }
 
     @Override
     public String name() {
@@ -31,11 +20,14 @@ public class RequiredKeywordFilter implements JobFilter {
      * whole description. A job with no description passes, and no groups means no requirement.
      */
     @Override
-    public boolean accepts(Job job) {
+    public boolean accepts(Job job, FilterSettings settings) {
         if (job.getDescription() == null) {
             return true;
         }
         String text = job.getTitle() + "\n" + job.getDescription();
-        return requiredGroups.stream().allMatch(group -> group.foundIn(text));
+        return settings.requiredKeywordGroups().stream()
+                .map(KeywordPattern::anyWholeWord)
+                .filter(group -> !group.isEmpty())
+                .allMatch(group -> group.foundIn(text));
     }
 }

@@ -1,11 +1,11 @@
 package com.zwezensky.backend.filter;
 
 import com.zwezensky.backend.job.Job;
+import com.zwezensky.backend.settings.FilterSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 
 @Component
@@ -13,11 +13,9 @@ import java.time.Instant;
 public class RecencyFilter implements JobFilter {
 
     private final Clock clock;
-    private final Duration maxAge;
 
-    public RecencyFilter(Clock clock, FilterProperties properties) {
+    public RecencyFilter(Clock clock) {
         this.clock = clock;
-        this.maxAge = properties.maxAge();
     }
 
     @Override
@@ -30,8 +28,8 @@ public class RecencyFilter implements JobFilter {
      * It passes once, gets stored, and dedupe keeps it from coming back.
      */
     @Override
-    public boolean accepts(Job job) {
+    public boolean accepts(Job job, FilterSettings settings) {
         Instant postedAt = job.getPostedAt();
-        return postedAt == null || !postedAt.isBefore(clock.instant().minus(maxAge));
+        return postedAt == null || !postedAt.isBefore(clock.instant().minus(settings.maxAge()));
     }
 }

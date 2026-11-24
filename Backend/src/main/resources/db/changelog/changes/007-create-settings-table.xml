@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="007-create-settings-table" author="zwezensky">
+        <createTable tableName="settings">
+            <column name="id" type="INTEGER">
+                <constraints primaryKey="true" primaryKeyName="pk_settings"/>
+            </column>
+            <column name="max_age_hours" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="title_keywords" type="TEXT[]">
+                <constraints nullable="false"/>
+            </column>
+            <column name="excluded_title_words" type="TEXT[]">
+                <constraints nullable="false"/>
+            </column>
+            <column name="required_keyword_groups" type="JSONB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="remote_countries" type="TEXT[]">
+                <constraints nullable="false"/>
+            </column>
+            <column name="local_locations" type="TEXT[]">
+                <constraints nullable="false"/>
+            </column>
+            <column name="excluded_locations" type="TEXT[]">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pay_floor" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Null sends the digest to the mail account itself. -->
+            <column name="digest_to" type="VARCHAR(254)"/>
+            <column name="digest_max_jobs" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="digest_min_score" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Exactly one settings row, plus the range checks the UI's validation also enforces. -->
+        <sql>
+            ALTER TABLE settings
+                ADD CONSTRAINT ck_settings_single_row CHECK (id = 1),
+                ADD CONSTRAINT ck_settings_max_age_hours CHECK (max_age_hours > 0),
+                ADD CONSTRAINT ck_settings_pay_floor CHECK (pay_floor >= 0),
+                ADD CONSTRAINT ck_settings_digest_max_jobs CHECK (digest_max_jobs > 0),
+                ADD CONSTRAINT ck_settings_digest_min_score CHECK (digest_min_score BETWEEN 0 AND 100);
+        </sql>
+
+        <!-- The defaults, moved from application.properties. -->
+        <sql>
+            INSERT INTO settings (id, max_age_hours, title_keywords, excluded_title_words, required_keyword_groups,
+                                  remote_countries, local_locations, excluded_locations, pay_floor,
+                                  digest_to, digest_max_jobs, digest_min_score)
+            VALUES (1, 72,
+                    ARRAY['senior', 'sr', 'staff'],
+                    ARRAY['manager', 'director'],
+                    '[["java", "c#", "react", "angular", "typescript"]]',
+                    ARRAY['united states', 'usa', 'us'],
+                    ARRAY['colorado springs'],
+                    ARRAY[]::TEXT[],
+                    165000,
+                    NULL, 5, 50);
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

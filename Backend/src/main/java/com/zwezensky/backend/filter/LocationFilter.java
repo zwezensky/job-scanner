@@ -1,6 +1,7 @@
 package com.zwezensky.backend.filter;
 
 import com.zwezensky.backend.job.Job;
+import com.zwezensky.backend.settings.FilterSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -14,16 +15,6 @@ public class LocationFilter implements JobFilter {
     private static final KeywordPattern REMOTE_WORD = KeywordPattern.anyWholeWord(List.of("remote"));
     private static final Pattern NON_LETTERS = Pattern.compile("\\P{L}");
 
-    private final KeywordPattern remoteCountries;
-    private final KeywordPattern localLocations;
-    private final KeywordPattern excludedLocations;
-
-    public LocationFilter(FilterProperties properties) {
-        this.remoteCountries = KeywordPattern.anyWholeWord(properties.remoteCountries());
-        this.localLocations = KeywordPattern.anyWholeWord(properties.localLocations());
-        this.excludedLocations = KeywordPattern.anyWholeWord(properties.excludedLocations());
-    }
-
     @Override
     public String name() {
         return "location";
@@ -31,26 +22,27 @@ public class LocationFilter implements JobFilter {
 
     /** A job with no location passes, and Claude judges it from the description. */
     @Override
-    public boolean accepts(Job job) {
+    public boolean accepts(Job job, FilterSettings settings) {
         String location = job.getLocation();
         if (location == null) {
             return true;
         }
-        if (excludedLocations.foundIn(location)) {
+        if (KeywordPattern.anyWholeWord(settings.excludedLocations()).foundIn(location)) {
             return false;
         }
-        if (localLocations.foundIn(location)) {
+        if (KeywordPattern.anyWholeWord(settings.localLocations()).foundIn(location)) {
             return true;
         }
+        KeywordPattern remoteCountries = KeywordPattern.anyWholeWord(settings.remoteCountries());
         if (job.isRemote() && remoteCountries.foundIn(location)) {
             return true;
         }
-        return isOnlyRemoteOrCountry(location);
+        return isOnlyRemoteOrCountry(location, remoteCountries);
     }
 
     // "Remote", "United States", and "Remote - USA" leave nothing once those words and punctuation are removed.
     // "Remote - Canada" and "San Francisco, United States" leave a place name, so they fail.
-    private boolean isOnlyRemoteOrCountry(String location) {
+    private static boolean isOnlyRemoteOrCountry(String location, KeywordPattern remoteCountries) {
         String rest = remoteCountries.removeFrom(REMOTE_WORD.removeFrom(location));
         return NON_LETTERS.matcher(rest).replaceAll("").isEmpty();
     }

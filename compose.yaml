@@ -30,7 +30,6 @@ services:
       DB_HOST: db
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_APP_PASSWORD: ${MAIL_APP_PASSWORD:-}
-      DIGEST_TO: ${DIGEST_TO:-}
       # An empty value would break the schedule, so repeat the default from application.properties.
       RUN_CRON: ${RUN_CRON:-0 0 9-23 * * *}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

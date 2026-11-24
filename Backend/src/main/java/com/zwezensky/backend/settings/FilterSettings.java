@@ -1,12 +1,9 @@
-package com.zwezensky.backend.filter;
-
-import org.springframework.boot.context.properties.ConfigurationProperties;
+package com.zwezensky.backend.settings;
 
 import java.time.Duration;
 import java.util.List;
 
-@ConfigurationProperties("filter")
-public record FilterProperties(
+public record FilterSettings(
         Duration maxAge,
         List<String> titleKeywords,
         List<String> excludedTitleWords,

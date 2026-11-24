@@ -2,6 +2,7 @@ package com.zwezensky.backend.filter;
 
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobSource;
+import com.zwezensky.backend.settings.FilterSettings;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -12,8 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PayFilterTest {
 
-    private final PayFilter filter = new PayFilter(new FilterProperties(Duration.ofHours(72), List.of(), List.of(),
-            List.of(), List.of(), List.of(), List.of(), 170_000));
+    private final PayFilter filter = new PayFilter();
+    private final FilterSettings settings = new FilterSettings(Duration.ofHours(72), List.of(), List.of(),
+            List.of(), List.of(), List.of(), List.of(), 170_000);
 
     @ParameterizedTest
     @CsvSource(nullValues = "NULL", value = {
@@ -25,7 +27,7 @@ class PayFilterTest {
             "150000, NULL, true"
     })
     void comparesTopOfRangeToFloor(Integer payMin, Integer payMax, boolean expected) {
-        assertThat(filter.accepts(jobPaying(payMin, payMax))).isEqualTo(expected);
+        assertThat(filter.accepts(jobPaying(payMin, payMax), settings)).isEqualTo(expected);
     }
 
     private static Job jobPaying(Integer payMin, Integer payMax) {

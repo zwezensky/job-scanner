@@ -2,6 +2,7 @@ package com.zwezensky.backend.filter;
 
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobSource;
+import com.zwezensky.backend.settings.FilterSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,7 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RequiredKeywordFilterTest {
 
-    private final RequiredKeywordFilter javaAndFrontend = filterWith(
+    private final RequiredKeywordFilter filter = new RequiredKeywordFilter();
+    private final FilterSettings javaAndFrontend = settingsWith(
             List.of(List.of("java", "c#"), List.of("react", "angular")));
 
     @ParameterizedTest
@@ -28,36 +30,36 @@ class RequiredKeywordFilterTest {
             "'Python and Django', false"
     })
     void needsAMatchFromEveryGroup(String description, boolean expected) {
-        assertThat(javaAndFrontend.accepts(job("Senior Engineer", description))).isEqualTo(expected);
+        assertThat(filter.accepts(job("Senior Engineer", description), javaAndFrontend)).isEqualTo(expected);
     }
 
     @Test
     void singleGroupNeedsAnyOneOfItsWords() {
-        RequiredKeywordFilter designTools = filterWith(List.of(List.of("figma", "sketch")));
+        FilterSettings designTools = settingsWith(List.of(List.of("figma", "sketch")));
 
-        assertThat(designTools.accepts(job("Senior Product Designer", "Daily work in Figma."))).isTrue();
-        assertThat(designTools.accepts(job("Senior Product Designer", "Daily work in Photoshop."))).isFalse();
+        assertThat(filter.accepts(job("Senior Product Designer", "Daily work in Figma."), designTools)).isTrue();
+        assertThat(filter.accepts(job("Senior Product Designer", "Daily work in Photoshop."), designTools)).isFalse();
     }
 
     @Test
     void searchesTitleToo() {
-        assertThat(javaAndFrontend.accepts(job("Senior Java Engineer", "Build UIs in React."))).isTrue();
+        assertThat(filter.accepts(job("Senior Java Engineer", "Build UIs in React."), javaAndFrontend)).isTrue();
     }
 
     @Test
     void acceptsJobWithoutDescription() {
-        assertThat(javaAndFrontend.accepts(job("Senior Engineer", null))).isTrue();
+        assertThat(filter.accepts(job("Senior Engineer", null), javaAndFrontend)).isTrue();
     }
 
     @Test
     void noGroupsAndBlankGroupsRequireNothing() {
-        assertThat(filterWith(List.of()).accepts(job("Senior Engineer", "Python"))).isTrue();
-        assertThat(filterWith(List.of(List.of(" "))).accepts(job("Senior Engineer", "Python"))).isTrue();
+        assertThat(filter.accepts(job("Senior Engineer", "Python"), settingsWith(List.of()))).isTrue();
+        assertThat(filter.accepts(job("Senior Engineer", "Python"), settingsWith(List.of(List.of(" "))))).isTrue();
     }
 
-    private static RequiredKeywordFilter filterWith(List<List<String>> groups) {
-        return new RequiredKeywordFilter(new FilterProperties(Duration.ofHours(72), List.of(), List.of(),
-                groups, List.of(), List.of(), List.of(), 0));
+    private static FilterSettings settingsWith(List<List<String>> groups) {
+        return new FilterSettings(Duration.ofHours(72), List.of(), List.of(),
+                groups, List.of(), List.of(), List.of(), 0);
     }
 
     private static Job job(String title, String description) {

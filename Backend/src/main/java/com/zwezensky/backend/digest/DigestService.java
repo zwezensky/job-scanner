@@ -1,9 +1,10 @@
 package com.zwezensky.backend.digest;
 
-import com.zwezensky.backend.filter.FilterProperties;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobRepository;
 import com.zwezensky.backend.job.ScoringStatus;
+import com.zwezensky.backend.settings.DigestSettings;
+import com.zwezensky.backend.settings.SettingsService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,30 +25,27 @@ public class DigestService {
     private final JobRepository jobRepository;
     private final DigestEmailFormatter formatter;
     private final JavaMailSender mailSender;
-    private final DigestProperties digestProperties;
-    private final FilterProperties filterProperties;
+    private final SettingsService settingsService;
     private final String from;
     private final Clock clock;
 
     public DigestService(JobRepository jobRepository,
                          DigestEmailFormatter formatter,
                          JavaMailSender mailSender,
-                         DigestProperties digestProperties,
-                         FilterProperties filterProperties,
+                         SettingsService settingsService,
                          @Value("${spring.mail.username}") String from,
                          Clock clock) {
         this.jobRepository = jobRepository;
         this.formatter = formatter;
         this.mailSender = mailSender;
-        this.digestProperties = digestProperties;
-        this.filterProperties = filterProperties;
+        this.settingsService = settingsService;
         this.from = from;
         this.clock = clock;
     }
 
     /** Unsent jobs still inside the recency window, newest first: everything the digest could include. */
     public List<Job> findCandidates() {
-        return jobRepository.findUnsentSince(clock.instant().minus(filterProperties.maxAge()));
+        return jobRepository.findUnsentSince(clock.instant().minus(settingsService.loadFilterSettings().maxAge()));
     }
 
     /**
@@ -62,11 +60,11 @@ public class DigestService {
         if (from.isBlank()) {
             throw new IllegalStateException("Mail is not configured: set MAIL_USERNAME and MAIL_APP_PASSWORD in .env");
         }
-        // Compose passes an unset DIGEST_TO as an empty string, so fall back here, not in properties.
-        String to = digestProperties.to().isBlank() ? from : digestProperties.to();
+        DigestSettings settings = settingsService.loadDigestSettings();
+        String to = settings.to() == null ? from : settings.to();
 
         Instant now = clock.instant();
-        List<Job> jobs = selectForDigest(findCandidates(), digestProperties.maxJobs(), digestProperties.minScore());
+        List<Job> jobs = selectForDigest(findCandidates(), settings.maxJobs(), settings.minScore());
         DigestEmail email = formatter.format(jobs, now);
 
         mailSender.send(toMessage(email, to));

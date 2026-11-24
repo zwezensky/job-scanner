@@ -2,6 +2,7 @@ package com.zwezensky.backend.filter;
 
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobSource;
+import com.zwezensky.backend.settings.FilterSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,7 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class TitleKeywordFilterTest {
 
-    private final TitleKeywordFilter filter = filterWith(
+    private final TitleKeywordFilter filter = new TitleKeywordFilter();
+    private final FilterSettings settings = settingsWith(
             List.of("senior", "staff", "principal"), List.of("manager", "director"));
 
     @ParameterizedTest
@@ -28,19 +30,19 @@ class TitleKeywordFilterTest {
             "'Director, Staff Engineering', false"
     })
     void matchesWholeWordsIgnoringCase(String title, boolean expected) {
-        assertThat(filter.accepts(jobTitled(title))).isEqualTo(expected);
+        assertThat(filter.accepts(jobTitled(title), settings)).isEqualTo(expected);
     }
 
     @Test
     void emptyListsLetEveryTitleThrough() {
-        TitleKeywordFilter noRules = filterWith(List.of(), List.of());
+        FilterSettings noRules = settingsWith(List.of(), List.of());
 
-        assertThat(noRules.accepts(jobTitled("Engineering Manager"))).isTrue();
+        assertThat(filter.accepts(jobTitled("Engineering Manager"), noRules)).isTrue();
     }
 
-    private static TitleKeywordFilter filterWith(List<String> keywords, List<String> excluded) {
-        return new TitleKeywordFilter(new FilterProperties(Duration.ofHours(72), keywords, excluded,
-                List.of(), List.of(), List.of(), List.of(), 0));
+    private static FilterSettings settingsWith(List<String> keywords, List<String> excluded) {
+        return new FilterSettings(Duration.ofHours(72), keywords, excluded,
+                List.of(), List.of(), List.of(), List.of(), 0);
     }
 
     private static Job jobTitled(String title) {
