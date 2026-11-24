@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Claude's labeled checklist, which the score is computed from. -->
+    <changeSet id="008-add-job-assessment" author="zwezensky">
+        <addColumn tableName="job">
+            <column name="assessment" type="JSONB"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

@@ -32,7 +32,7 @@ class DigestSelectionTest {
     @Test
     void leavesOutExcludedJobsEvenWithHighScores() {
         Job excluded = job("excluded-95");
-        excluded.markScored(95, "f", "w", "On-site in NYC", NOW);
+        excluded.markScored(95, "{}", "f", "w", "On-site in NYC", NOW);
 
         List<Job> selected = DigestService.selectForDigest(List.of(excluded, scored("scored-70", 70)), 5, 50);
 
@@ -59,7 +59,7 @@ class DigestSelectionTest {
 
     private static Job scored(String title, int score) {
         Job job = job(title);
-        job.markScored(score, "fit", "watch", null, NOW);
+        job.markScored(score, "{}", "fit", "watch", null, NOW);
         return job;
     }
 

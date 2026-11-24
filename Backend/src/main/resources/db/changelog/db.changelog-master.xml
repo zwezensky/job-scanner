@@ -12,5 +12,6 @@
     <include file="changes/005-add-pipeline-run-scoring.xml" relativeToChangelogFile="true"/>
     <include file="changes/006-create-source-cursor-table.xml" relativeToChangelogFile="true"/>
     <include file="changes/007-create-settings-table.xml" relativeToChangelogFile="true"/>
+    <include file="changes/008-add-job-assessment.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

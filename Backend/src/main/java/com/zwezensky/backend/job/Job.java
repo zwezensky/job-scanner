@@ -9,6 +9,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -86,6 +88,9 @@ public class Job {
 
     @Column(name = "scored_at")
     private Instant scoredAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String assessment;
 
     protected Job() {
     }
@@ -202,9 +207,14 @@ public class Job {
         return scoredAt;
     }
 
-    public void markScored(int score, String fit, String watch, String excludeReason, Instant scoredAt) {
+    public String getAssessment() {
+        return assessment;
+    }
+
+    public void markScored(int score, String assessment, String fit, String watch, String excludeReason, Instant scoredAt) {
         this.scoringStatus = ScoringStatus.SCORED;
         this.score = score;
+        this.assessment = assessment;
         this.fit = fit;
         this.watch = watch;
         this.excludeReason = excludeReason;

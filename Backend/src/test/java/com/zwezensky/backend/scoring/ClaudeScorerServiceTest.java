@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
 
 class ClaudeScorerServiceTest {
 
-    private static final FitResult FIT_RESULT = new FitResult(75, "Java backend.", "Kotlin heavy.", Optional.empty());
+    private static final FitAssessment ASSESSMENT = TestAssessments.allMet(2);
 
     private final AnthropicClient client = mock(AnthropicClient.class);
     private final MessageService messageService = mock(MessageService.class);
@@ -43,17 +43,17 @@ class ClaudeScorerServiceTest {
     }
 
     @Test
-    void returnsFitResultFromTextBlockAfterThinking() {
-        replyWith(StopReason.END_TURN, List.of(thinkingBlock(), textBlock(FIT_RESULT)));
+    void returnsAssessmentFromTextBlockAfterThinking() {
+        replyWith(StopReason.END_TURN, List.of(thinkingBlock(), textBlock(ASSESSMENT)));
 
-        assertThat(claudeScorerService.scoreJob("profile", job())).isEqualTo(FIT_RESULT);
+        assertThat(claudeScorerService.assessJob("profile", job())).isEqualTo(ASSESSMENT);
     }
 
     @Test
     void rejectsReplyCutOffAtMaxTokens() {
         replyWith(StopReason.MAX_TOKENS, List.of(thinkingBlock()));
 
-        assertThatThrownBy(() -> claudeScorerService.scoreJob("profile", job()))
+        assertThatThrownBy(() -> claudeScorerService.assessJob("profile", job()))
                 .isInstanceOf(ScoringException.class)
                 .hasMessageContaining("max_tokens");
     }
@@ -62,7 +62,7 @@ class ClaudeScorerServiceTest {
     void rejectsRefusal() {
         replyWith(StopReason.REFUSAL, List.of());
 
-        assertThatThrownBy(() -> claudeScorerService.scoreJob("profile", job()))
+        assertThatThrownBy(() -> claudeScorerService.assessJob("profile", job()))
                 .isInstanceOf(ScoringException.class)
                 .hasMessageContaining("refusal");
     }
@@ -71,23 +71,23 @@ class ClaudeScorerServiceTest {
     void rejectsReplyWithoutTextBlock() {
         replyWith(StopReason.END_TURN, List.of(thinkingBlock()));
 
-        assertThatThrownBy(() -> claudeScorerService.scoreJob("profile", job()))
+        assertThatThrownBy(() -> claudeScorerService.assessJob("profile", job()))
                 .isInstanceOf(ScoringException.class)
                 .hasMessage("Claude's reply had no text block");
     }
 
     @Test
     void turnsUnparseableReplyIntoScoringExceptionWithReadableMessage() {
-        StructuredTextBlock<FitResult> textBlock = mock();
+        StructuredTextBlock<FitAssessment> textBlock = mock();
         when(textBlock.text()).thenThrow(new AnthropicInvalidDataException(
-                "Error parsing JSON: {...}", new IllegalArgumentException("score must be 0-100, was 140")));
-        StructuredContentBlock<FitResult> block = mock();
+                "Error parsing JSON: {...}", new IllegalArgumentException("flagPenalty must be 0-5, was 9")));
+        StructuredContentBlock<FitAssessment> block = mock();
         when(block.text()).thenReturn(Optional.of(textBlock));
         replyWith(StopReason.END_TURN, List.of(block));
 
-        assertThatThrownBy(() -> claudeScorerService.scoreJob("profile", job()))
+        assertThatThrownBy(() -> claudeScorerService.assessJob("profile", job()))
                 .isInstanceOf(ScoringException.class)
-                .hasMessage("Claude's reply was not a valid FitResult: score must be 0-100, was 140");
+                .hasMessage("Claude's reply was not a valid FitAssessment: flagPenalty must be 0-5, was 9");
     }
 
     @Test
@@ -103,23 +103,23 @@ class ClaudeScorerServiceTest {
                 .contains("Title: Senior Java Engineer");
     }
 
-    private void replyWith(StopReason stopReason, List<StructuredContentBlock<FitResult>> content) {
-        StructuredMessage<FitResult> reply = mock();
+    private void replyWith(StopReason stopReason, List<StructuredContentBlock<FitAssessment>> content) {
+        StructuredMessage<FitAssessment> reply = mock();
         when(reply.stopReason()).thenReturn(Optional.of(stopReason));
         when(reply.content()).thenReturn(content);
         when(messageService.create(any(StructuredMessageCreateParams.class))).thenReturn(reply);
     }
 
-    private static StructuredContentBlock<FitResult> thinkingBlock() {
-        StructuredContentBlock<FitResult> block = mock();
+    private static StructuredContentBlock<FitAssessment> thinkingBlock() {
+        StructuredContentBlock<FitAssessment> block = mock();
         when(block.text()).thenReturn(Optional.empty());
         return block;
     }
 
-    private static StructuredContentBlock<FitResult> textBlock(FitResult fitResult) {
-        StructuredTextBlock<FitResult> textBlock = mock();
-        when(textBlock.text()).thenReturn(fitResult);
-        StructuredContentBlock<FitResult> block = mock();
+    private static StructuredContentBlock<FitAssessment> textBlock(FitAssessment assessment) {
+        StructuredTextBlock<FitAssessment> textBlock = mock();
+        when(textBlock.text()).thenReturn(assessment);
+        StructuredContentBlock<FitAssessment> block = mock();
         when(block.text()).thenReturn(Optional.of(textBlock));
         return block;
     }

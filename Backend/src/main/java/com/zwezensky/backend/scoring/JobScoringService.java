@@ -8,6 +8,7 @@ import com.zwezensky.backend.job.ScoringStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.util.List;
@@ -24,22 +25,24 @@ public class JobScoringService {
     private final ScoringProperties scoringProperties;
     private final BusinessDay businessDay;
     private final Clock clock;
+    private final JsonMapper jsonMapper;
 
     public JobScoringService(ClaudeScorerService claudeScorerService,
                              CandidateProfileService candidateProfileService,
                              JobRepository jobRepository,
                              ScoringProperties scoringProperties,
                              BusinessDay businessDay,
-                             Clock clock) {
+                             Clock clock,
+                             JsonMapper jsonMapper) {
         this.claudeScorerService = claudeScorerService;
         this.candidateProfileService = candidateProfileService;
         this.jobRepository = jobRepository;
         this.scoringProperties = scoringProperties;
         this.businessDay = businessDay;
         this.clock = clock;
+        this.jsonMapper = jsonMapper;
     }
 
-    // Never throws for Claude or profile problems: jobs it can't score stay UNSCORED, so the digest still goes out.
     public ScoringSummary scoreJobs(List<Job> jobs) {
         List<Job> unscoredJobs = jobs.stream()
                 .filter(job -> job.getScoringStatus() == ScoringStatus.UNSCORED)
@@ -84,12 +87,13 @@ public class JobScoringService {
     }
 
     private ScoringStatus scoreAndSave(String profile, Job job) {
-        switch (scoreWithRetry(profile, job)) {
-            case ScoringOutcome.Scored(FitResult fitResult) -> job.markScored(
-                    fitResult.score(),
-                    fitResult.fit(),
-                    fitResult.watch(),
-                    fitResult.excludeReason().orElse(null),
+        switch (assessWithRetry(profile, job)) {
+            case ScoringOutcome.Scored(FitAssessment assessment) -> job.markScored(
+                    ScoreCalculator.score(assessment),
+                    toJson(assessment),
+                    assessment.fit(),
+                    assessment.watch(),
+                    assessment.excludeReason().orElse(null),
                     clock.instant());
             case ScoringOutcome.NeedsReview(String failureReason) ->
                     job.markNeedsReview(failureReason, clock.instant());
@@ -98,11 +102,15 @@ public class JobScoringService {
         return job.getScoringStatus();
     }
 
-    private ScoringOutcome scoreWithRetry(String profile, Job job) {
+    private String toJson(FitAssessment assessment) {
+        return jsonMapper.writeValueAsString(assessment);
+    }
+
+    private ScoringOutcome assessWithRetry(String profile, Job job) {
         String lastFailureReason = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                return new ScoringOutcome.Scored(claudeScorerService.scoreJob(profile, job));
+                return new ScoringOutcome.Scored(claudeScorerService.assessJob(profile, job));
             } catch (ScoringException e) {
                 lastFailureReason = e.getMessage();
                 log.warn("Scoring job {} failed on attempt {} of {}: {}",

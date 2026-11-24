@@ -36,10 +36,10 @@ public class ClaudeScorerService {
         this.systemPrompt = systemPromptFile.getContentAsString(StandardCharsets.UTF_8);
     }
 
-    public FitResult scoreJob(String profile, Job job) {
-        StructuredMessageCreateParams<FitResult> requestParams = buildRequestParams(profile, job);
+    public FitAssessment assessJob(String profile, Job job) {
+        StructuredMessageCreateParams<FitAssessment> requestParams = buildRequestParams(profile, job);
 
-        StructuredMessage<FitResult> claudeResponse = client.messages().create(requestParams);
+        StructuredMessage<FitAssessment> claudeResponse = client.messages().create(requestParams);
 
         StopReason stopReason = claudeResponse.stopReason().orElse(null);
         if (StopReason.END_TURN.equals(stopReason) == false) {
@@ -53,7 +53,7 @@ public class ClaudeScorerService {
                     .findFirst()
                     .orElseThrow(() -> new ScoringException("Claude's reply had no text block"));
         } catch (AnthropicInvalidDataException e) {
-            throw new ScoringException("Claude's reply was not a valid FitResult: " + rootCauseMessage(e), e);
+            throw new ScoringException("Claude's reply was not a valid FitAssessment: " + rootCauseMessage(e), e);
         }
     }
 
@@ -65,13 +65,13 @@ public class ClaudeScorerService {
         return rootCause.getMessage();
     }
 
-    StructuredMessageCreateParams<FitResult> buildRequestParams(String profile, Job job) {
+    StructuredMessageCreateParams<FitAssessment> buildRequestParams(String profile, Job job) {
         return MessageCreateParams.builder()
                 .model(properties.model())
                 .maxTokens(properties.maxTokens())
                 .system(systemPrompt)
-                .outputConfig(StructuredOutputConfig.<FitResult>builder()
-                        .format(FitResult.class)
+                .outputConfig(StructuredOutputConfig.<FitAssessment>builder()
+                        .format(FitAssessment.class)
                         .effort(OutputConfig.Effort.of(properties.effort()))
                         .build())
                 .addUserMessage(buildUserMessage(profile, job))

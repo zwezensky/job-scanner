@@ -4,9 +4,9 @@ import java.util.Objects;
 
 public sealed interface ScoringOutcome {
 
-    record Scored(FitResult fitResult) implements ScoringOutcome {
+    record Scored(FitAssessment assessment) implements ScoringOutcome {
         public Scored {
-            Objects.requireNonNull(fitResult, "fitResult");
+            Objects.requireNonNull(assessment, "assessment");
         }
     }
 
