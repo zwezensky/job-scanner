@@ -1,7 +1,8 @@
 # Candidate profile (sample)
 
-Copy this file to `profile.md` in the repo root and rewrite it about yourself.
-`profile.md` is git-ignored. Claude reads the whole file, so plain sentences work best.
+Copy this file to `profile.md` in the repo root and rewrite it about yourself. `profile.md` is
+git-ignored. Load it into the app with `PUT /api/profile` (or the UI's Profile page), and keep the
+file as a backup. Claude reads the whole profile, so plain sentences work best.
 
 ## Experience
 - Senior backend engineer, 8 years.

@@ -6,15 +6,16 @@ import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobRepository;
 import com.zwezensky.backend.job.JobSource;
 import com.zwezensky.backend.job.ScoringStatus;
+import com.zwezensky.backend.settings.SettingsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,13 +31,13 @@ class JobScoringServiceTest {
     private static final FitAssessment ASSESSMENT = TestAssessments.allMet(2);
 
     private final ClaudeScorerService claudeScorerService = mock(ClaudeScorerService.class);
-    private final CandidateProfileService candidateProfileService = mock(CandidateProfileService.class);
+    private final SettingsService settingsService = mock(SettingsService.class);
     private final JobRepository jobRepository = mock(JobRepository.class);
     private final BusinessDay businessDay = mock(BusinessDay.class);
 
     @BeforeEach
     void setUp() {
-        when(candidateProfileService.loadProfileText()).thenReturn("profile");
+        when(settingsService.loadProfileText()).thenReturn(Optional.of("profile"));
         when(businessDay.startOfToday()).thenReturn(NOW.minusSeconds(3600));
     }
 
@@ -126,7 +127,7 @@ class JobScoringServiceTest {
 
     @Test
     void leavesJobsUnscoredWhenProfileIsMissing() {
-        when(candidateProfileService.loadProfileText()).thenThrow(new IllegalStateException("Profile file not found"));
+        when(settingsService.loadProfileText()).thenReturn(Optional.empty());
 
         ScoringSummary summary = serviceWithCap(50).scoreJobs(List.of(job("1"), job("2")));
 
@@ -135,8 +136,8 @@ class JobScoringServiceTest {
     }
 
     private JobScoringService serviceWithCap(int dailyJobCap) {
-        ScoringProperties properties = new ScoringProperties("claude-haiku-5-5", 4096, "low", dailyJobCap, Path.of("profile.md"));
-        return new JobScoringService(claudeScorerService, candidateProfileService, jobRepository,
+        ScoringProperties properties = new ScoringProperties("claude-haiku-5-5", 4096, "low", dailyJobCap);
+        return new JobScoringService(claudeScorerService, settingsService, jobRepository,
                 properties, businessDay, Clock.fixed(NOW, ZoneOffset.UTC), JsonMapper.builder().build());
     }
 

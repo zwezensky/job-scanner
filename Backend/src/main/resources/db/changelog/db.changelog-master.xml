@@ -14,5 +14,6 @@
     <include file="changes/007-create-settings-table.xml" relativeToChangelogFile="true"/>
     <include file="changes/008-add-job-assessment.xml" relativeToChangelogFile="true"/>
     <include file="changes/009-create-watchlist-company-table.xml" relativeToChangelogFile="true"/>
+    <include file="changes/010-add-settings-profile-text.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

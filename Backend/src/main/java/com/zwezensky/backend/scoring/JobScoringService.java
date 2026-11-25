@@ -5,6 +5,7 @@ import com.zwezensky.backend.BusinessDay;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobRepository;
 import com.zwezensky.backend.job.ScoringStatus;
+import com.zwezensky.backend.settings.SettingsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class JobScoringService {
@@ -20,7 +22,7 @@ public class JobScoringService {
     private static final int MAX_ATTEMPTS = 2;
 
     private final ClaudeScorerService claudeScorerService;
-    private final CandidateProfileService candidateProfileService;
+    private final SettingsService settingsService;
     private final JobRepository jobRepository;
     private final ScoringProperties scoringProperties;
     private final BusinessDay businessDay;
@@ -28,14 +30,14 @@ public class JobScoringService {
     private final JsonMapper jsonMapper;
 
     public JobScoringService(ClaudeScorerService claudeScorerService,
-                             CandidateProfileService candidateProfileService,
+                             SettingsService settingsService,
                              JobRepository jobRepository,
                              ScoringProperties scoringProperties,
                              BusinessDay businessDay,
                              Clock clock,
                              JsonMapper jsonMapper) {
         this.claudeScorerService = claudeScorerService;
-        this.candidateProfileService = candidateProfileService;
+        this.settingsService = settingsService;
         this.jobRepository = jobRepository;
         this.scoringProperties = scoringProperties;
         this.businessDay = businessDay;
@@ -50,13 +52,12 @@ public class JobScoringService {
         if (unscoredJobs.isEmpty()) {
             return new ScoringSummary(0, 0, 0);
         }
-        String profile;
-        try {
-            profile = candidateProfileService.loadProfileText();
-        } catch (IllegalStateException e) {
-            log.error("Skipping scoring: {}", e.getMessage());
+        Optional<String> profileText = settingsService.loadProfileText();
+        if (profileText.isEmpty()) {
+            log.warn("Skipping scoring: no profile saved yet. Load one with PUT /api/profile");
             return new ScoringSummary(0, 0, unscoredJobs.size());
         }
+        String profile = profileText.get();
         long jobsScoredToday = jobRepository.countByScoredAtGreaterThanEqual(businessDay.startOfToday());
         int scored = 0;
         int needsReview = 0;

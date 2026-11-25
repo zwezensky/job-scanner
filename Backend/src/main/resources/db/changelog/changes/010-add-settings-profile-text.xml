@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- The candidate profile Claude scores against. Never seeded, since the real one isn't committed;
+         null until loaded with PUT /api/profile, and jobs stay unscored until then. -->
+    <changeSet id="010-add-settings-profile-text" author="zwezensky">
+        <addColumn tableName="settings">
+            <column name="profile_text" type="TEXT"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

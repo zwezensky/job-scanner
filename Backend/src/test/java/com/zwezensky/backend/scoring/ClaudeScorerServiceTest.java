@@ -16,7 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,7 +36,7 @@ class ClaudeScorerServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         when(client.messages()).thenReturn(messageService);
-        ScoringProperties properties = new ScoringProperties("claude-haiku-5-5", 4096, "low", 50, Path.of("profile.md"));
+        ScoringProperties properties = new ScoringProperties("claude-haiku-5-5", 4096, "low", 50);
         claudeScorerService = new ClaudeScorerService(
                 client, properties, new ByteArrayResource("System prompt.".getBytes()));
     }

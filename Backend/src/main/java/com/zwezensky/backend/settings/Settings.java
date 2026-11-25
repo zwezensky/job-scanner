@@ -9,8 +9,8 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
-/** The single row of user-editable settings. The Liquibase changeset seeds the defaults. */
 @Entity
 @Table(name = "settings")
 public class Settings {
@@ -59,7 +59,18 @@ public class Settings {
     @Column(name = "digest_min_score", nullable = false)
     private int digestMinScore;
 
+    @Column(name = "profile_text")
+    private String profileText;
+
     protected Settings() {
+    }
+
+    Optional<String> getProfileText() {
+        return Optional.ofNullable(profileText);
+    }
+
+    void updateProfileText(String profileText) {
+        this.profileText = profileText;
     }
 
     FilterSettings toFilterSettings() {
