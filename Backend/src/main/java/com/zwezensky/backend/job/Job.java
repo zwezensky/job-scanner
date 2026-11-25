@@ -179,6 +179,10 @@ public class Job {
         this.sentAt = sentAt;
     }
 
+    public JobStatus getStatus() {
+        return sentAt != null ? JobStatus.SENT : JobStatus.NEW;
+    }
+
     public ScoringStatus getScoringStatus() {
         return scoringStatus;
     }

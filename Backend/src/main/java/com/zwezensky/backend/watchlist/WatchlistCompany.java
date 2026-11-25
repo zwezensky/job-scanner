@@ -31,6 +31,16 @@ public class WatchlistCompany {
     protected WatchlistCompany() {
     }
 
+    public WatchlistCompany(BoardType boardType, String boardSlug, String companyName) {
+        this.boardType = boardType;
+        this.boardSlug = boardSlug;
+        this.companyName = companyName;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
     public BoardType getBoardType() {
         return boardType;
     }

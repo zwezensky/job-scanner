@@ -27,6 +27,17 @@ public class SettingsService {
         return loadSettings().getProfileText();
     }
 
+    public SettingsDto loadSettingsDto() {
+        return loadSettings().toSettingsDto();
+    }
+
+    @Transactional
+    public SettingsDto saveSettings(SettingsDto settingsDto) {
+        Settings settings = loadSettings();
+        settings.update(settingsDto);
+        return settings.toSettingsDto();
+    }
+
     @Transactional
     public void saveProfileText(String profileText) {
         loadSettings().updateProfileText(profileText.strip());

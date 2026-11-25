@@ -88,4 +88,34 @@ public class Settings {
     DigestSettings toDigestSettings() {
         return new DigestSettings(digestTo, digestMaxJobs, digestMinScore);
     }
+
+    SettingsDto toSettingsDto() {
+        FilterSettings filters = toFilterSettings();
+        return new SettingsDto(
+                maxAgeHours,
+                filters.titleKeywords(),
+                filters.excludedTitleWords(),
+                filters.requiredKeywordGroups(),
+                filters.remoteCountries(),
+                filters.localLocations(),
+                filters.excludedLocations(),
+                payFloor,
+                digestTo,
+                digestMaxJobs,
+                digestMinScore);
+    }
+
+    void update(SettingsDto settings) {
+        this.maxAgeHours = settings.maxAgeHours();
+        this.titleKeywords = settings.titleKeywords();
+        this.excludedTitleWords = settings.excludedTitleWords();
+        this.requiredKeywordGroups = settings.requiredKeywordGroups();
+        this.remoteCountries = settings.remoteCountries();
+        this.localLocations = settings.localLocations();
+        this.excludedLocations = settings.excludedLocations();
+        this.payFloor = settings.payFloor();
+        this.digestTo = settings.digestTo();
+        this.digestMaxJobs = settings.digestMaxJobs();
+        this.digestMinScore = settings.digestMinScore();
+    }
 }

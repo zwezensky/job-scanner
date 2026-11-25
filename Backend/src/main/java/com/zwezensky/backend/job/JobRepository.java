@@ -20,5 +20,7 @@ public interface JobRepository extends JpaRepository<Job, Long> {
             """)
     List<Job> findUnsentSince(Instant since);
 
+    List<Job> findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(Instant since);
+
     long countByScoredAtGreaterThanEqual(Instant since);
 }
