@@ -2,6 +2,8 @@ package com.zwezensky.backend.source.greenhouse;
 
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.source.JobSourceFetcher;
+import com.zwezensky.backend.watchlist.BoardType;
+import com.zwezensky.backend.watchlist.WatchlistCompanyRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -10,23 +12,23 @@ import java.util.Optional;
 @Component
 public class GreenhouseFetcher implements JobSourceFetcher {
 
-    private final GreenhouseProperties properties;
+    private final WatchlistCompanyRepository watchlistCompanyRepository;
     private final GreenhouseClient client;
     private final GreenhouseNormalizer normalizer;
 
-    public GreenhouseFetcher(GreenhouseProperties properties,
+    public GreenhouseFetcher(WatchlistCompanyRepository watchlistCompanyRepository,
                              GreenhouseClient client,
                              GreenhouseNormalizer normalizer) {
-        this.properties = properties;
+        this.watchlistCompanyRepository = watchlistCompanyRepository;
         this.client = client;
         this.normalizer = normalizer;
     }
 
     @Override
     public List<Job> fetchJobs() {
-        return properties.boardSlugs().stream()
-                .flatMap(boardSlug -> client.fetchJobs(boardSlug).stream()
-                        .map(posting -> normalizer.normalize(posting, boardSlug))
+        return watchlistCompanyRepository.findByBoardTypeOrderByCompanyName(BoardType.GREENHOUSE).stream()
+                .flatMap(company -> client.fetchJobs(company.getBoardSlug()).stream()
+                        .map(posting -> normalizer.normalize(posting, company.getCompanyName()))
                         .flatMap(Optional::stream))
                 .toList();
     }

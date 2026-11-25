@@ -23,9 +23,9 @@ public class LeverNormalizer {
 
     /**
      * Returns empty when the posting has no title or URL, since a Job requires both.
-     * Lever has no company name field, so the slug stands in for it.
+     * Lever has no company name field, so it comes from the watchlist.
      */
-    public Optional<Job> normalize(LeverPosting posting, String companySlug) {
+    public Optional<Job> normalize(LeverPosting posting, String companyName) {
         String title = blankToNull(posting.text());
         String url = blankToNull(posting.hostedUrl());
         if (title == null || url == null) {
@@ -39,7 +39,7 @@ public class LeverNormalizer {
         return Optional.of(new Job(
                 JobSource.LEVER,
                 posting.id(),
-                companySlug,
+                companyName,
                 title,
                 location(posting, remote),
                 remote,

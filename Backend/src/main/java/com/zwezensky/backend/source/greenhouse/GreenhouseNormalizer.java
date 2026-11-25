@@ -21,15 +21,13 @@ import static com.zwezensky.backend.source.PostingText.blankToNull;
 @Component
 public class GreenhouseNormalizer {
 
-    /** Returns empty when the posting has no title or URL, since a Job requires both. */
-    public Optional<Job> normalize(GreenhouseResponse.Posting posting, String boardSlug) {
+    public Optional<Job> normalize(GreenhouseResponse.Posting posting, String companyName) {
         String title = blankToNull(posting.title());
         String url = blankToNull(posting.absoluteUrl());
         if (title == null || url == null) {
             return Optional.empty();
         }
 
-        String company = Optional.ofNullable(blankToNull(posting.companyName())).orElse(boardSlug);
         String location = posting.location() == null ? null : blankToNull(posting.location().name());
         Instant postedAt = posting.firstPublished() == null ? null : posting.firstPublished().toInstant();
         Optional<Document> content = parseContent(posting.content());
@@ -38,7 +36,7 @@ public class GreenhouseNormalizer {
         return Optional.of(new Job(
                 JobSource.GREENHOUSE,
                 String.valueOf(posting.id()),
-                company,
+                companyName,
                 title,
                 location,
                 isRemote(location),

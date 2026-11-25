@@ -18,11 +18,11 @@ class GreenhouseNormalizerTest {
 
     @Test
     void mapsPostingFieldsOntoJob() {
-        var posting = posting("Stripe", "Senior Software Engineer", "US-Remote",
+        var posting = posting("Senior Software Engineer", "US-Remote",
                 "https://stripe.com/jobs/1", OffsetDateTime.parse("2026-09-09T10:50:29-04:00"),
                 "&lt;p&gt;Build things&lt;/p&gt;");
 
-        Job job = normalizer.normalize(posting, "stripe").orElseThrow();
+        Job job = normalizer.normalize(posting, "Stripe").orElseThrow();
 
         assertThat(job.getSource()).isEqualTo(JobSource.GREENHOUSE);
         assertThat(job.getExternalId()).isEqualTo("42");
@@ -89,12 +89,12 @@ class GreenhouseNormalizerTest {
 
     @Test
     void handlesMissingOptionalFields() {
-        var posting = new GreenhouseResponse.Posting(42, "Engineer", null, null,
+        var posting = new GreenhouseResponse.Posting(42, "Engineer", null,
                 "https://example.com/1", null, null);
 
-        Job job = normalizer.normalize(posting, "acme").orElseThrow();
+        Job job = normalizer.normalize(posting, "Acme").orElseThrow();
 
-        assertThat(job.getCompany()).isEqualTo("acme");
+        assertThat(job.getCompany()).isEqualTo("Acme");
         assertThat(job.getLocation()).isNull();
         assertThat(job.isRemote()).isFalse();
         assertThat(job.getPostedAt()).isNull();
@@ -103,15 +103,15 @@ class GreenhouseNormalizerTest {
 
     @Test
     void skipsPostingWithoutTitleOrUrl() {
-        var noTitle = posting("Acme", " ", "Remote", "https://example.com/1", null, null);
-        var noUrl = posting("Acme", "Engineer", "Remote", null, null, null);
+        var noTitle = posting(" ", "Remote", "https://example.com/1", null, null);
+        var noUrl = posting("Engineer", "Remote", null, null, null);
 
-        assertThat(normalizer.normalize(noTitle, "acme")).isEqualTo(Optional.empty());
-        assertThat(normalizer.normalize(noUrl, "acme")).isEqualTo(Optional.empty());
+        assertThat(normalizer.normalize(noTitle, "Acme")).isEqualTo(Optional.empty());
+        assertThat(normalizer.normalize(noUrl, "Acme")).isEqualTo(Optional.empty());
     }
 
     private Job jobWithContent(String escapedHtml) {
-        return normalizer.normalize(posting("Acme", "Engineer", "Remote", "https://example.com/1", null, escapedHtml), "acme")
+        return normalizer.normalize(posting("Engineer", "Remote", "https://example.com/1", null, escapedHtml), "Acme")
                 .orElseThrow();
     }
 
@@ -127,10 +127,10 @@ class GreenhouseNormalizerTest {
         return html.toString().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    private static GreenhouseResponse.Posting posting(String company, String title, String location,
+    private static GreenhouseResponse.Posting posting(String title, String location,
                                                       String url, OffsetDateTime firstPublished,
                                                       String content) {
-        return new GreenhouseResponse.Posting(42, title, company,
+        return new GreenhouseResponse.Posting(42, title,
                 new GreenhouseResponse.Location(location), url, firstPublished, content);
     }
 }

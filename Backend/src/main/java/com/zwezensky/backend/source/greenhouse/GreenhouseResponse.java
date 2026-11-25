@@ -16,7 +16,6 @@ public record GreenhouseResponse(List<Posting> jobs) {
      *
      * @param id             Greenhouse's id for the posting; becomes Job.externalId
      * @param title          job title as written by the company
-     * @param companyName    display name of the company
      * @param location       free-text location; may be null
      * @param absoluteUrl    public link to the posting
      * @param firstPublished when the posting first went live. Used instead of
@@ -27,7 +26,6 @@ public record GreenhouseResponse(List<Posting> jobs) {
     public record Posting(
             long id,
             String title,
-            @JsonProperty("company_name") String companyName,
             Location location,
             @JsonProperty("absolute_url") String absoluteUrl,
             @JsonProperty("first_published") OffsetDateTime firstPublished,

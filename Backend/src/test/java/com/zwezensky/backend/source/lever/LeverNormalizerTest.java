@@ -18,11 +18,11 @@ class LeverNormalizerTest {
 
     @Test
     void mapsPostingFieldsOntoJob() {
-        Job job = normalizer.normalize(posting().build(), "spotify").orElseThrow();
+        Job job = normalizer.normalize(posting().build(), "Spotify").orElseThrow();
 
         assertThat(job.getSource()).isEqualTo(JobSource.LEVER);
         assertThat(job.getExternalId()).isEqualTo("2a55d6c9-c564-443a-be3e-a3851db5a93b");
-        assertThat(job.getCompany()).isEqualTo("spotify");
+        assertThat(job.getCompany()).isEqualTo("Spotify");
         assertThat(job.getTitle()).isEqualTo("Senior Backend Engineer");
         assertThat(job.getLocation()).isEqualTo("Denver, CO");
         assertThat(job.isRemote()).isFalse();

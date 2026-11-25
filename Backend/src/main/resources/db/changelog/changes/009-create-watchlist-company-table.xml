@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="009-create-watchlist-company-table" author="zwezensky">
+        <createTable tableName="watchlist_company">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_watchlist_company"/>
+            </column>
+            <column name="board_type" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="board_slug" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="company_name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint tableName="watchlist_company" columnNames="board_type, board_slug"
+                             constraintName="uq_watchlist_company_board"/>
+
+        <sql>
+            ALTER TABLE watchlist_company
+                ADD CONSTRAINT ck_watchlist_company_board_type CHECK (board_type IN ('GREENHOUSE', 'LEVER'));
+        </sql>
+
+        <!-- The companies moved from greenhouse.board-slugs and lever.company-slugs. -->
+        <insert tableName="watchlist_company">
+            <column name="board_type" value="GREENHOUSE"/>
+            <column name="board_slug" value="toast"/>
+            <column name="company_name" value="Toast"/>
+        </insert>
+        <insert tableName="watchlist_company">
+            <column name="board_type" value="GREENHOUSE"/>
+            <column name="board_slug" value="counterparthealth"/>
+            <column name="company_name" value="Counterpart Health"/>
+        </insert>
+        <insert tableName="watchlist_company">
+            <column name="board_type" value="GREENHOUSE"/>
+            <column name="board_slug" value="tebra"/>
+            <column name="company_name" value="Tebra"/>
+        </insert>
+        <insert tableName="watchlist_company">
+            <column name="board_type" value="GREENHOUSE"/>
+            <column name="board_slug" value="zocdoc"/>
+            <column name="company_name" value="Zocdoc"/>
+        </insert>
+        <insert tableName="watchlist_company">
+            <column name="board_type" value="GREENHOUSE"/>
+            <column name="board_slug" value="sonyinteractiveentertainmentglobal"/>
+            <column name="company_name" value="Sony Interactive Entertainment"/>
+        </insert>
+        <insert tableName="watchlist_company">
+            <column name="board_type" value="LEVER"/>
+            <column name="board_slug" value="spotify"/>
+            <column name="company_name" value="Spotify"/>
+        </insert>
+        <insert tableName="watchlist_company">
+            <column name="board_type" value="LEVER"/>
+            <column name="board_slug" value="palantir"/>
+            <column name="company_name" value="Palantir"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>
