@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 
 @Component
@@ -21,5 +22,9 @@ public class BusinessDay {
 
     public Instant startOfToday() {
         return LocalDate.ofInstant(clock.instant(), zone).atStartOfDay(zone).toInstant();
+    }
+
+    public LocalTime timeNow() {
+        return LocalTime.ofInstant(clock.instant(), zone);
     }
 }

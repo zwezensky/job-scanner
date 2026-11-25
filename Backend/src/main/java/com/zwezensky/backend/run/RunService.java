@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,6 +23,9 @@ import java.util.List;
 public class RunService {
 
     private static final Logger log = LoggerFactory.getLogger(RunService.class);
+
+    // The day's digest goes out at the first scheduled check at or after this time.
+    private static final LocalTime EARLIEST_RUN_TIME = LocalTime.of(8, 0);
 
     private final List<JobSourceFetcher> jobSourceFetchers;
     private final JobFilterService jobFilterService;
@@ -50,22 +54,18 @@ public class RunService {
         this.clock = clock;
     }
 
-    /**
-     * Runs the pipeline unless a digest already went out today, so frequent scheduled
-     * checks still send at most one email a day. A run whose email failed doesn't count.
-     */
     public synchronized void runIfNotDoneToday() {
+        if (businessDay.timeNow().isBefore(EARLIEST_RUN_TIME)) {
+            log.debug("Skipping scheduled run: before {}", EARLIEST_RUN_TIME);
+            return;
+        }
         if (pipelineRunRepository.existsByEmailSentTrueAndFinishedAtGreaterThanEqual(businessDay.startOfToday())) {
-            log.info("Skipping scheduled run: today's digest was already sent");
+            log.debug("Skipping scheduled run: today's digest was already sent");
             return;
         }
         run(RunTrigger.SCHEDULED);
     }
 
-    /**
-     * Only jobs that pass the filters are stored. Synchronized so a manual run and
-     * the scheduled run can't overlap and email the same jobs twice.
-     */
     public synchronized RunResult run(RunTrigger trigger) {
         Instant startedAt = clock.instant();
         List<Job> jobs = fetchFromAllSources();
@@ -77,7 +77,6 @@ public class RunService {
 
         ScoringSummary scoring = jobScoringService.scoreJobs(digestService.findCandidates());
 
-        // The saved jobs are already committed, so a mail failure only delays them to the next run.
         boolean emailSent = false;
         int emailedJobs = 0;
         try {
@@ -94,7 +93,6 @@ public class RunService {
         return result;
     }
 
-    // A source that throws (a normalizer bug, say) is skipped, so the other sources still reach the digest.
     private List<Job> fetchFromAllSources() {
         List<Job> jobs = new ArrayList<>();
         for (JobSourceFetcher fetcher : jobSourceFetchers) {

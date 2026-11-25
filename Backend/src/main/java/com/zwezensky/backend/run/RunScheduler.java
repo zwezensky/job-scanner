@@ -13,8 +13,8 @@ public class RunScheduler {
     }
 
     /**
-     * Checks on every tick of run.cron (hourly by default) and runs only if today's
-     * digest hasn't gone out, so a Mac that's asleep at any one time doesn't miss the day.
+     * Checks on every tick of run.cron (every 15 minutes by default). Timers pause while
+     * the Mac sleeps, so short ticks mean the first check after a wake comes soon.
      */
     @Scheduled(cron = "${run.cron}", zone = "${digest.time-zone}")
     public void runDaily() {
