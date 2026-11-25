@@ -12,6 +12,7 @@ import java.util.List;
  *
  * @param jobTitles     OR'd title words; a "-" prefix excludes a word
  * @param ingestedAfter inclusive, so callers pass a time just past the last job already read
+ * @param daysAgo       skips jobs posted before this many days ago, which Hirebase may ingest late
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record HirebaseSearchRequest(
@@ -23,6 +24,7 @@ public record HirebaseSearchRequest(
         @JsonProperty("include_no_salary") String includeNoSalary,
         @JsonProperty("hide_recruiting_agencies") boolean hideRecruitingAgencies,
         @JsonProperty("ingested_after") String ingestedAfter,
+        @JsonProperty("days_ago") int daysAgo,
         @JsonProperty("sort_by") String sortBy,
         @JsonProperty("sort_order") String sortOrder,
         @JsonProperty("return_raw_description") String returnRawDescription,

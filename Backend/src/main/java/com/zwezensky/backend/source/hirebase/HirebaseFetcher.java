@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -102,10 +103,15 @@ public class HirebaseFetcher implements JobSourceFetcher {
                 "true",
                 true,
                 lastSeenAt.plusMillis(1).toString(),
+                daysAgo(filterSettings.maxAge()),
                 "first_ingested",
                 "asc",
                 "true",
                 search.limit());
+    }
+
+    static int daysAgo(Duration maxAge) {
+        return (int) Math.ceil(maxAge.toMinutes() / (double) Duration.ofDays(1).toMinutes());
     }
 
     // Hirebase excludes a title word written with a leading "-".
