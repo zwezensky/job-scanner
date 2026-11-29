@@ -2,7 +2,6 @@ package com.zwezensky.backend.digest;
 
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.PayRangeFormatter;
-import com.zwezensky.backend.job.ScoringStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -24,12 +23,13 @@ public class DigestEmailFormatter {
         this.zone = properties.timeZone();
     }
 
-    public DigestEmail format(List<Job> jobs, Instant now) {
+    public DigestEmail format(List<Job> jobs, UnscoredJobCounts unscored, Instant now) {
         String today = DATE.format(now.atZone(zone));
         if (jobs.isEmpty()) {
-            return new DigestEmail(
-                    "JobScanner " + today + ": no new matches",
-                    "<p>No new matches today. The run finished normally.</p>");
+            String message = unscored.isEmpty()
+                    ? "<p>No new matches today. The run finished normally.</p>"
+                    : "<p>No scored matches today.</p>";
+            return new DigestEmail("JobScanner " + today + ": no new matches", message + unscoredNote(unscored));
         }
 
         String subject = "JobScanner " + today + ": " + jobs.size() + (jobs.size() == 1 ? " new match" : " new matches");
@@ -43,25 +43,33 @@ public class DigestEmailFormatter {
                     .append("\">").append(htmlEscape(job.getTitle())).append("</a></div>")
                     .append("<div style=\"color:#555\">").append(htmlEscape(job.getCompany()))
                     .append(" · ").append(htmlEscape(orDash(job.getLocation()))).append("</div>")
-                    .append("<div style=\"color:#555\">").append(scoreLabel(job))
+                    .append("<div style=\"color:#555\"><b style=\"color:#222\">Score ").append(job.getScore()).append("</b>")
                     .append(" · ").append(PayRangeFormatter.format(job.getPayMin(), job.getPayMax()))
-                    .append(" · Posted ").append(posted(job.getPostedAt())).append("</div>");
-            if (job.getScoringStatus() == ScoringStatus.SCORED) {
-                html.append("<div style=\"margin-top:6px\"><b>Fit:</b> ").append(htmlEscape(job.getFit())).append("</div>")
-                        .append("<div><b>Watch:</b> ").append(htmlEscape(job.getWatch())).append("</div>");
-            }
-            html.append("</div>\n");
+                    .append(" · Posted ").append(posted(job.getPostedAt())).append("</div>")
+                    .append("<div style=\"margin-top:6px\"><b>Fit:</b> ").append(htmlEscape(job.getFit())).append("</div>")
+                    .append("<div><b>Watch:</b> ").append(htmlEscape(job.getWatch())).append("</div>")
+                    .append("</div>\n");
         }
-        html.append("</div>");
+        html.append(unscoredNote(unscored)).append("</div>");
         return new DigestEmail(subject, html.toString());
     }
 
-    private static String scoreLabel(Job job) {
-        return switch (job.getScoringStatus()) {
-            case SCORED -> "<b style=\"color:#222\">Score " + job.getScore() + "</b>";
-            case NEEDS_REVIEW -> "Needs review";
-            case UNSCORED -> "Unscored";
-        };
+    private static String unscoredNote(UnscoredJobCounts unscored) {
+        StringBuilder note = new StringBuilder();
+        if (unscored.waitingToBeScored() > 0) {
+            note.append("<p style=\"color:#555\">").append(jobs(unscored.waitingToBeScored()))
+                    .append(unscored.waitingToBeScored() == 1 ? " is" : " are")
+                    .append(" waiting to be scored on a later run.</p>");
+        }
+        if (unscored.needsReview() > 0) {
+            note.append("<p style=\"color:#555\">").append(jobs(unscored.needsReview()))
+                    .append(" couldn't be scored and won't be emailed.</p>");
+        }
+        return note.toString();
+    }
+
+    private static String jobs(long count) {
+        return count == 1 ? "1 job" : count + " jobs";
     }
 
     private String posted(Instant postedAt) {

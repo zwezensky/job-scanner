@@ -49,9 +49,10 @@ public class DigestService {
     }
 
     /**
-     * Emails the best candidates, then marks them sent. Sends a short "no new matches" email
-     * when none qualify. If sending throws, the transaction rolls back and the jobs stay
-     * unsent for the next run.
+     * Emails the best scored candidates, then marks them sent. Sends a short "no new matches"
+     * email when none qualify. Unscored jobs stay unsent, so a later run can score them; the
+     * email counts them so an API outage doesn't look like a quiet day. If sending throws,
+     * the transaction rolls back and the jobs stay unsent for the next run.
      *
      * @return how many jobs the email listed
      */
@@ -64,24 +65,34 @@ public class DigestService {
         String to = settings.to() == null ? from : settings.to();
 
         Instant now = clock.instant();
-        List<Job> jobs = selectForDigest(findCandidates(), settings.maxJobs(), settings.minScore());
-        DigestEmail email = formatter.format(jobs, now);
+        List<Job> candidates = findCandidates();
+        List<Job> jobs = selectForDigest(candidates, settings.maxJobs(), settings.minScore());
+        DigestEmail email = formatter.format(jobs, countUnscored(candidates), now);
 
         mailSender.send(toMessage(email, to));
         jobs.forEach(job -> job.markSent(now));
         return jobs.size();
     }
 
+    // Only scored jobs are emailed: once sent, a job is never scored, so an unscored one would skip every check.
     static List<Job> selectForDigest(List<Job> candidates, int maxJobs, int minScore) {
-        Comparator<Job> scoredFirstThenHighestScore = Comparator
-                .comparing((Job job) -> job.getScoringStatus() != ScoringStatus.SCORED)
-                .thenComparing(job -> job.getScore() == null ? 0 : job.getScore(), Comparator.reverseOrder());
         return candidates.stream()
+                .filter(job -> job.getScoringStatus() == ScoringStatus.SCORED)
                 .filter(job -> job.getExcludeReason() == null)
-                .filter(job -> job.getScoringStatus() != ScoringStatus.SCORED || job.getScore() >= minScore)
-                .sorted(scoredFirstThenHighestScore)
+                .filter(job -> job.getScore() >= minScore)
+                .sorted(Comparator.comparing(Job::getScore, Comparator.reverseOrder()))
                 .limit(maxJobs)
                 .toList();
+    }
+
+    static UnscoredJobCounts countUnscored(List<Job> candidates) {
+        return new UnscoredJobCounts(
+                countWithStatus(candidates, ScoringStatus.UNSCORED),
+                countWithStatus(candidates, ScoringStatus.NEEDS_REVIEW));
+    }
+
+    private static long countWithStatus(List<Job> candidates, ScoringStatus status) {
+        return candidates.stream().filter(job -> job.getScoringStatus() == status).count();
     }
 
     private MimeMessage toMessage(DigestEmail email, String to) {

@@ -14,19 +14,24 @@ class DigestSelectionTest {
     private static final Instant NOW = Instant.parse("2026-11-20T18:00:00Z");
 
     @Test
-    void ranksScoredJobsByScoreThenUnscoredNewestFirst() {
-        // Candidates arrive newest first, like the repository query returns them.
+    void sendsOnlyScoredJobsRankedByScore() {
         List<Job> candidates = List.of(
-                unscored("unscored-newer"),
+                unscored("unscored"),
                 scored("scored-61", 61),
                 needsReview("needs-review"),
-                scored("scored-88", 88),
-                unscored("unscored-older"));
+                scored("scored-88", 88));
 
         List<Job> selected = DigestService.selectForDigest(candidates, 5, 50);
 
-        assertThat(selected).extracting(Job::getTitle).containsExactly(
-                "scored-88", "scored-61", "unscored-newer", "needs-review", "unscored-older");
+        assertThat(selected).extracting(Job::getTitle).containsExactly("scored-88", "scored-61");
+    }
+
+    @Test
+    void countsUnscoredAndNeedsReviewJobsButNotScoredOnes() {
+        List<Job> candidates = List.of(
+                unscored("a"), unscored("b"), needsReview("c"), scored("d", 30), scored("e", 90));
+
+        assertThat(DigestService.countUnscored(candidates)).isEqualTo(new UnscoredJobCounts(2, 1));
     }
 
     @Test
@@ -41,11 +46,11 @@ class DigestSelectionTest {
 
     @Test
     void leavesOutScoredJobsBelowMinimumButKeepsTheMinimumItself() {
-        List<Job> candidates = List.of(scored("scored-49", 49), scored("scored-50", 50), unscored("unscored"));
+        List<Job> candidates = List.of(scored("scored-49", 49), scored("scored-50", 50));
 
         List<Job> selected = DigestService.selectForDigest(candidates, 5, 50);
 
-        assertThat(selected).extracting(Job::getTitle).containsExactly("scored-50", "unscored");
+        assertThat(selected).extracting(Job::getTitle).containsExactly("scored-50");
     }
 
     @Test
