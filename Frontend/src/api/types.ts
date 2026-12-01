@@ -58,6 +58,5 @@ export interface Settings {
   excludedLocations: string[]
   payFloor: number
   digestTo: string | null
-  digestMaxJobs: number
   digestMinScore: number
 }
