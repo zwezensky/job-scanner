@@ -53,9 +53,6 @@ public class Settings {
     @Column(name = "digest_to", length = 254)
     private String digestTo;
 
-    @Column(name = "digest_max_jobs", nullable = false)
-    private int digestMaxJobs;
-
     @Column(name = "digest_min_score", nullable = false)
     private int digestMinScore;
 
@@ -86,7 +83,7 @@ public class Settings {
     }
 
     DigestSettings toDigestSettings() {
-        return new DigestSettings(digestTo, digestMaxJobs, digestMinScore);
+        return new DigestSettings(digestTo, digestMinScore);
     }
 
     SettingsDto toSettingsDto() {
@@ -101,7 +98,6 @@ public class Settings {
                 filters.excludedLocations(),
                 payFloor,
                 digestTo,
-                digestMaxJobs,
                 digestMinScore);
     }
 
@@ -115,7 +111,6 @@ public class Settings {
         this.excludedLocations = settings.excludedLocations();
         this.payFloor = settings.payFloor();
         this.digestTo = settings.digestTo();
-        this.digestMaxJobs = settings.digestMaxJobs();
         this.digestMinScore = settings.digestMinScore();
     }
 }

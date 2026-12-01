@@ -19,7 +19,6 @@ public record SettingsDto(
         @NotNull List<@NotBlank String> excludedLocations,
         @NotNull @Min(0) Integer payFloor,
         @Email String digestTo,
-        @NotNull @Min(1) Integer digestMaxJobs,
         @NotNull @Min(0) @Max(100) Integer digestMinScore) {
 
     public SettingsDto {

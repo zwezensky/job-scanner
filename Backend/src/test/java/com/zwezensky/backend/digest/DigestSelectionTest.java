@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,7 +22,7 @@ class DigestSelectionTest {
                 needsReview("needs-review"),
                 scored("scored-88", 88));
 
-        List<Job> selected = DigestService.selectForDigest(candidates, 5, 50);
+        List<Job> selected = DigestService.selectForDigest(candidates, 50);
 
         assertThat(selected).extracting(Job::getTitle).containsExactly("scored-88", "scored-61");
     }
@@ -39,7 +40,7 @@ class DigestSelectionTest {
         Job excluded = job("excluded-95");
         excluded.markScored(95, "{}", "f", "w", "On-site in NYC", NOW);
 
-        List<Job> selected = DigestService.selectForDigest(List.of(excluded, scored("scored-70", 70)), 5, 50);
+        List<Job> selected = DigestService.selectForDigest(List.of(excluded, scored("scored-70", 70)), 50);
 
         assertThat(selected).extracting(Job::getTitle).containsExactly("scored-70");
     }
@@ -48,18 +49,16 @@ class DigestSelectionTest {
     void leavesOutScoredJobsBelowMinimumButKeepsTheMinimumItself() {
         List<Job> candidates = List.of(scored("scored-49", 49), scored("scored-50", 50));
 
-        List<Job> selected = DigestService.selectForDigest(candidates, 5, 50);
+        List<Job> selected = DigestService.selectForDigest(candidates, 50);
 
         assertThat(selected).extracting(Job::getTitle).containsExactly("scored-50");
     }
 
     @Test
-    void keepsOnlyTheTopMaxJobs() {
-        List<Job> candidates = List.of(scored("a", 60), scored("b", 90), scored("c", 75), scored("d", 80));
+    void keepsEveryQualifyingJobHoweverMany() {
+        List<Job> candidates = IntStream.range(0, 30).mapToObj(i -> scored("job-" + i, 60)).toList();
 
-        List<Job> selected = DigestService.selectForDigest(candidates, 2, 50);
-
-        assertThat(selected).extracting(Job::getTitle).containsExactly("b", "d");
+        assertThat(DigestService.selectForDigest(candidates, 50)).hasSize(30);
     }
 
     private static Job scored(String title, int score) {

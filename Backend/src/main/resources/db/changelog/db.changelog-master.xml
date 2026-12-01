@@ -16,5 +16,6 @@
     <include file="changes/009-create-watchlist-company-table.xml" relativeToChangelogFile="true"/>
     <include file="changes/010-add-settings-profile-text.xml" relativeToChangelogFile="true"/>
     <include file="changes/011-widen-job-text-columns.xml" relativeToChangelogFile="true"/>
+    <include file="changes/012-drop-settings-digest-max-jobs.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

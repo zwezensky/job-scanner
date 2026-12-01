@@ -14,7 +14,7 @@ flowchart LR
     B --> C[Cheap filters<br/>plain Java]
     C --> D[(Store + dedupe<br/>PostgreSQL)]
     D --> E[Claude fit check<br/>structured output]
-    E --> F[Email digest<br/>top 5, ranked]
+    E --> F[Email digest<br/>ranked by score]
 ```
 
 1. **Fetch.** Greenhouse and Lever boards for the companies on a watchlist, plus Hirebase, a discovery API that reads company career pages and ATSs (including Workday and iCIMS) for companies I haven't heard of. Each board is one `JobSourceFetcher`, so a new source is one new class.
@@ -22,7 +22,7 @@ flowchart LR
 3. **Filter.** Five configurable rules run before anything is stored: posted in the last 72 hours, seniority keywords in the title, required tech keywords, location, and a pay floor. Filters reject only on evidence. A posting with no pay range or no location passes, and Claude judges it instead.
 4. **Store and dedupe.** Only jobs that pass are saved, with a unique key on (source, external id). Reposts with a new id come through again on purpose, since a refreshed listing is a good time to apply. Schema changes go through Liquibase changesets, and Hibernate only validates the schema.
 5. **Score with Claude.** Each new job is scored once against my profile (details below).
-6. **Email.** A daily HTML digest with the top 5 matches, then the jobs are marked as sent so they never repeat.
+6. **Email.** A daily HTML digest with every match at or above the minimum score, best first, then the jobs are marked as sent so they never repeat.
 
 A scheduler checks every 15 minutes and runs once the clock is past 8 AM and today's digest hasn't gone out. My Mac isn't reliably awake at a fixed time, so this is more dependable than a single fixed run time. Every run is recorded in a `pipeline_run` table.
 

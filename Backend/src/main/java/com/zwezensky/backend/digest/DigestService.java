@@ -49,8 +49,8 @@ public class DigestService {
     }
 
     /**
-     * Emails the best scored candidates, then marks them sent. Sends a short "no new matches"
-     * email when none qualify. Unscored jobs stay unsent, so a later run can score them; the
+     * Emails every scored candidate at or above the minimum score, best first, then marks them
+     * sent. Sends a short "no new matches" email when none qualify. Unscored jobs stay unsent, so a later run can score them; the
      * email counts them so an API outage doesn't look like a quiet day. If sending throws,
      * the transaction rolls back and the jobs stay unsent for the next run.
      *
@@ -66,7 +66,7 @@ public class DigestService {
 
         Instant now = clock.instant();
         List<Job> candidates = findCandidates();
-        List<Job> jobs = selectForDigest(candidates, settings.maxJobs(), settings.minScore());
+        List<Job> jobs = selectForDigest(candidates, settings.minScore());
         DigestEmail email = formatter.format(jobs, countUnscored(candidates), now);
 
         mailSender.send(toMessage(email, to));
@@ -75,13 +75,12 @@ public class DigestService {
     }
 
     // Only scored jobs are emailed: once sent, a job is never scored, so an unscored one would skip every check.
-    static List<Job> selectForDigest(List<Job> candidates, int maxJobs, int minScore) {
+    static List<Job> selectForDigest(List<Job> candidates, int minScore) {
         return candidates.stream()
                 .filter(job -> job.getScoringStatus() == ScoringStatus.SCORED)
                 .filter(job -> job.getExcludeReason() == null)
                 .filter(job -> job.getScore() >= minScore)
                 .sorted(Comparator.comparing(Job::getScore, Comparator.reverseOrder()))
-                .limit(maxJobs)
                 .toList();
     }
 
