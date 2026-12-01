@@ -63,9 +63,9 @@ public class HirebaseFetcher implements JobSourceFetcher {
     }
 
     /**
-     * The cursor moves as soon as the jobs are fetched, before they're stored. If the run
-     * failed after this point, those jobs would be skipped; that's accepted, since it takes
-     * a database failure and loses at most one run's Hirebase jobs.
+     * The cursor moves as soon as the jobs are fetched, before they're stored, so a failing
+     * run can't buy the same jobs again on every retry. Jobs are lost only if the app or
+     * database goes down in between, since ingest saves each job separately.
      */
     private List<Job> runSearch(HirebaseProperties.Search search, FilterSettings filterSettings) {
         String cursorName = "hirebase." + search.name();

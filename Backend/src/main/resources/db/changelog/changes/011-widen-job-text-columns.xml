@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="011-widen-job-text-columns" author="zwezensky">
+        <modifyDataType tableName="job" columnName="external_id" newDataType="TEXT"/>
+        <modifyDataType tableName="job" columnName="company" newDataType="TEXT"/>
+        <modifyDataType tableName="job" columnName="title" newDataType="TEXT"/>
+        <modifyDataType tableName="job" columnName="location" newDataType="TEXT"/>
+        <modifyDataType tableName="job" columnName="url" newDataType="TEXT"/>
+    </changeSet>
+
+</databaseChangeLog>

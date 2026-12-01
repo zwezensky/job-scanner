@@ -32,15 +32,16 @@ public class Job {
     @Column(nullable = false, length = 32)
     private JobSource source;
 
-    @Column(name = "external_id", nullable = false)
+    @Column(name = "external_id", nullable = false, columnDefinition = "text")
     private String externalId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String company;
 
-    @Column(nullable = false, length = 500)
+    @Column(nullable = false, columnDefinition = "text")
     private String title;
 
+    @Column(columnDefinition = "text")
     private String location;
 
     @Column(nullable = false)
@@ -55,7 +56,7 @@ public class Job {
     @Column(name = "posted_at")
     private Instant postedAt;
 
-    @Column(nullable = false, length = 2000)
+    @Column(nullable = false, columnDefinition = "text")
     private String url;
 
     @Column(columnDefinition = "text")

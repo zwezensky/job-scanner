@@ -1,7 +1,9 @@
 package com.zwezensky.backend.job;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -12,6 +14,8 @@ import java.util.Set;
 @Service
 public class JobIngestService {
 
+    private static final Logger log = LoggerFactory.getLogger(JobIngestService.class);
+
     private final JobRepository jobRepository;
 
     public JobIngestService(JobRepository jobRepository) {
@@ -21,8 +25,10 @@ public class JobIngestService {
     /**
      * Saves the jobs not already stored, matching on (source, externalId).
      * Duplicates within the same batch are skipped too.
+     *
+     * Deliberately not transactional: each save commits on its own, so a job the database
+     * rejects can't take the rest of the batch with it.
      */
-    @Transactional
     public IngestResult ingest(List<Job> jobs) {
         Map<JobSource, Set<String>> knownIdsBySource = new EnumMap<>(JobSource.class);
 
@@ -32,7 +38,19 @@ public class JobIngestService {
                         .add(job.getExternalId()))
                 .toList();
 
-        jobRepository.saveAll(newJobs);
-        return new IngestResult(newJobs.size(), jobs.size() - newJobs.size());
+        int saved = (int) newJobs.stream().filter(this::trySave).count();
+        return new IngestResult(saved, jobs.size() - newJobs.size());
+    }
+
+    // Only bad data is caught. A database outage still fails the run.
+    private boolean trySave(Job job) {
+        try {
+            jobRepository.save(job);
+            return true;
+        } catch (DataIntegrityViolationException e) {
+            log.error("Job rejected by the database, skipping it: {} {} | {} | {}",
+                    job.getSource(), job.getExternalId(), job.getCompany(), job.getTitle(), e);
+            return false;
+        }
     }
 }
