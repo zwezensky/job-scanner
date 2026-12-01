@@ -48,3 +48,49 @@ main {
   max-width: 1100px;
   padding: 16px 24px;
 }
+
+.jobs-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.jobs-table th,
+.jobs-table td {
+  padding: 8px 12px 4px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.jobs-table tbody {
+  border-top: 1px solid var(--border);
+}
+
+.jobs-table a {
+  color: var(--accent);
+}
+
+.jobs-table .nowrap {
+  white-space: nowrap;
+}
+
+.jobs-table .location {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jobs-table .job-details td {
+  padding-top: 0;
+  padding-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.jobs-table .job-details p {
+  margin: 0;
+}
+
+.jobs-table .excluded {
+  opacity: 0.6;
+}
