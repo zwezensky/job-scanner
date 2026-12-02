@@ -17,7 +17,7 @@ flowchart LR
     E --> F[Email digest<br/>ranked by score]
 ```
 
-1. **Fetch.** Greenhouse and Lever boards for the companies on a watchlist, plus Hirebase, a discovery API that reads company career pages and ATSs (including Workday and iCIMS) for companies I haven't heard of. Each board is one `JobSourceFetcher`, so a new source is one new class.
+1. **Fetch.** Greenhouse and Lever boards for the companies on a watchlist, plus Hirebase, a discovery API that reads company career pages and ATSs (including Workday and iCIMS) for companies I haven't heard of. When Hirebase misses the pay on a job hosted on Ashby, it comes from Ashby's free public API instead. Each board is one `JobSourceFetcher`, so a new source is one new class.
 2. **Normalize.** Each source maps its own JSON (and quirks, like pay hidden in HTML) into one `Job`: company, title, location, remote flag, pay range, posted date, URL, description.
 3. **Filter.** Five configurable rules run before anything is stored: posted in the last 72 hours, seniority keywords in the title, required tech keywords, location, and a pay floor. Filters reject only on evidence. A posting with no pay range or no location passes, and Claude judges it instead.
 4. **Store and dedupe.** Only jobs that pass are saved, with a unique key on (source, external id). Reposts with a new id come through again on purpose, since a refreshed listing is a good time to apply. Schema changes go through Liquibase changesets, and Hibernate only validates the schema.

@@ -6,6 +6,7 @@ import com.zwezensky.backend.settings.SettingsService;
 import com.zwezensky.backend.source.JobSourceFetcher;
 import com.zwezensky.backend.source.SourceCursor;
 import com.zwezensky.backend.source.SourceCursorRepository;
+import com.zwezensky.backend.source.ashby.AshbyPayService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,7 @@ import java.util.stream.Stream;
  * Hirebase charges per job returned, so each search keeps a cursor and asks only for jobs
  * it hasn't seen. The search reuses the title and pay filter settings, so quota isn't spent
  * on jobs those filters would reject; the filters still run afterward as the final check.
+ * Hirebase often misses pay on jobs hosted on Ashby, so Ashby fills it in before the filters run.
  */
 @Component
 public class HirebaseFetcher implements JobSourceFetcher {
@@ -33,6 +35,7 @@ public class HirebaseFetcher implements JobSourceFetcher {
     private final SettingsService settingsService;
     private final HirebaseClient client;
     private final HirebaseNormalizer normalizer;
+    private final AshbyPayService ashbyPayService;
     private final SourceCursorRepository cursorRepository;
     private final Clock clock;
 
@@ -40,12 +43,14 @@ public class HirebaseFetcher implements JobSourceFetcher {
                            SettingsService settingsService,
                            HirebaseClient client,
                            HirebaseNormalizer normalizer,
+                           AshbyPayService ashbyPayService,
                            SourceCursorRepository cursorRepository,
                            Clock clock) {
         this.properties = properties;
         this.settingsService = settingsService;
         this.client = client;
         this.normalizer = normalizer;
+        this.ashbyPayService = ashbyPayService;
         this.cursorRepository = cursorRepository;
         this.clock = clock;
     }
@@ -57,9 +62,11 @@ public class HirebaseFetcher implements JobSourceFetcher {
             return List.of();
         }
         FilterSettings filterSettings = settingsService.loadFilterSettings();
-        return properties.searches().stream()
+        List<Job> jobs = properties.searches().stream()
                 .flatMap(search -> runSearch(search, filterSettings).stream())
                 .toList();
+        ashbyPayService.fillMissingPay(jobs);
+        return jobs;
     }
 
     /**

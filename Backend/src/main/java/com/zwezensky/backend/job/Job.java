@@ -176,6 +176,13 @@ public class Job {
         return sentAt;
     }
 
+    public void fillMissingPay(int payMin, int payMax) {
+        if (this.payMin == null && this.payMax == null) {
+            this.payMin = payMin;
+            this.payMax = payMax;
+        }
+    }
+
     public void markSent(Instant sentAt) {
         this.sentAt = sentAt;
     }
