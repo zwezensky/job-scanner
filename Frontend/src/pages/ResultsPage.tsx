@@ -1,5 +1,5 @@
 import { useJobs, useRunNow } from '../api/queries.ts'
-import type { RunResult } from '../api/types.ts'
+import type { JobResult, RunResult } from '../api/types.ts'
 import JobsTable from './JobsTable.tsx'
 
 export default function ResultsPage() {
@@ -25,9 +25,14 @@ export default function ResultsPage() {
 
       {jobs.isPending && <p>Loading jobs…</p>}
       {jobs.isError && <p role="alert">Couldn't load jobs: {jobs.error.message}</p>}
-      {jobs.data && <JobsTable jobs={jobs.data} />}
+      {jobs.data && <JobsTable jobs={orderJobsByScore(jobs.data)} />}
     </>
   )
+}
+
+// Best score first, with unscored jobs last. Ties stay newest first, the order the API sends.
+function orderJobsByScore(jobs: JobResult[]): JobResult[] {
+  return jobs.toSorted((a, b) => (b.score ?? -1) - (a.score ?? -1))
 }
 
 function describeRun(run: RunResult): string {

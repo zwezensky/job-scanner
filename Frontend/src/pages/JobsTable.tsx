@@ -10,7 +10,7 @@ interface JobsTableProps {
 
 export default function JobsTable({ jobs }: JobsTableProps) {
   return (
-    <table className="jobs-table">
+    <table className="data-table jobs-table">
       <thead>
         <tr>
           <th>Score</th>
