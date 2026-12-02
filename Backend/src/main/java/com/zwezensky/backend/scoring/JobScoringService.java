@@ -62,7 +62,8 @@ public class JobScoringService {
         int scored = 0;
         int needsReview = 0;
 
-        for (Job job : unscoredJobs) {
+        for (int index = 0; index < unscoredJobs.size(); index++) {
+            Job job = unscoredJobs.get(index);
             if (jobsScoredToday >= scoringProperties.dailyJobCap()) {
                 log.warn("Daily scoring cap of {} jobs reached; the rest wait for tomorrow",
                         scoringProperties.dailyJobCap());
@@ -71,6 +72,8 @@ public class JobScoringService {
             try {
                 ScoringStatus status = scoreAndSave(profile, job);
                 jobsScoredToday++;
+                log.info("Scored {} of {}: {} | {} -> {}", index + 1, unscoredJobs.size(), job.getCompany(), job.getTitle(),
+                        status == ScoringStatus.SCORED ? job.getScore() : "needs review");
                 if (status == ScoringStatus.SCORED) {
                     scored++;
                 } else {

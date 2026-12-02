@@ -89,6 +89,6 @@ A few of the trade-offs:
 - **Filter before storing.** The database holds only screened jobs. The cost is no history of rejected postings.
 - **Labels from Claude, arithmetic in Java.** Earlier versions asked Claude for the score directly. It sometimes skipped the caps, and nothing showed why a job scored what it did. Moving the math into code made scores deterministic, testable, and explainable.
 - **Anthropic SDK over a hand-written HTTP client.** The SDK generates the schema from a record, returns typed results, and handles retries. The cost is one more dependency, with its own HTTP client.
-- **A cursor per Hirebase search.** Hirebase meters by jobs returned (500 a month free). A stored cursor means each job is paid for once, instead of re-fetching a 3-day window every run.
+- **A cursor per Hirebase search.** Hirebase meters by jobs returned (1,000 a month free). A stored cursor means each job is paid for once, instead of re-fetching a 3-day window every run.
 - **Settings in the database, secrets in config.** Filter settings, the watchlist, and the profile live in Postgres and are edited through the REST API, so a change applies on the next run without a restart. API keys, the model choice, and the schedule stay in config.
 - **Short scheduler ticks.** Java timers pause inside Docker Desktop's VM while the Mac sleeps, so a long overnight timer fired hours late. A 15-minute check with a once-a-day guard recovers soon after the Mac wakes.
