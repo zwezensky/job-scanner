@@ -39,11 +39,11 @@ function ProfileForm({ savedText }: ProfileFormProps) {
 
   return (
     <form className="profile-form" onSubmit={handleSubmit}>
-      <textarea rows={24} value={text} onChange={(event) => setText(event.target.value)} />
+      <textarea rows={16} value={text} onChange={(event) => setText(event.target.value)} />
 
       <div>
         <button type="submit" disabled={!canSave}>
-          {saveProfile.isPending ? 'Saving...' : 'Save'}
+          {saveProfile.isPending ? 'Saving…' : 'Save'}
         </button>
       </div>
 

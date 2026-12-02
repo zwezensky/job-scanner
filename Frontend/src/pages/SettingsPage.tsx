@@ -1,8 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
 import { useSaveSettings, useSettings } from '../api/queries.ts'
 import type { Settings } from '../api/types.ts'
-import KeywordGroupsEditor from './KeywordGroupsEditor.tsx'
-import WordListInput from './WordListInput.tsx'
+import KeywordGroupsEditor from '../components/KeywordGroupsEditor.tsx'
+import WordListInput from '../components/WordListInput.tsx'
 
 export default function SettingsPage() {
   const settings = useSettings()
@@ -90,7 +90,7 @@ function SettingsForm({ savedSettings }: SettingsFormProps) {
 
       <fieldset>
         <legend>Digest</legend>
-        <label>
+        <label className="field">
           Email address
           <input
             type="email"
@@ -107,7 +107,7 @@ function SettingsForm({ savedSettings }: SettingsFormProps) {
 
       <div>
         <button type="submit" disabled={!canSave}>
-          {saveSettings.isPending ? 'Saving...' : 'Save'}
+          {saveSettings.isPending ? 'Saving…' : 'Save'}
         </button>
       </div>
 
@@ -126,7 +126,7 @@ interface NumberFieldProps {
 
 function NumberField({ label, value, onChange }: NumberFieldProps) {
   return (
-    <label>
+    <label className="field">
       {label}
       <input
         type="number"

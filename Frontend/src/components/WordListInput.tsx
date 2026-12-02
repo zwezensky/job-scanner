@@ -15,7 +15,7 @@ export default function WordListInput({ label, words, onChange }: WordListInputP
   }
 
   return (
-    <label>
+    <label className="field">
       {label}
       <input value={text} onChange={(event) => handleChange(event.target.value)} />
     </label>

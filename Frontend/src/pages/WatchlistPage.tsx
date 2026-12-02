@@ -1,7 +1,7 @@
 import { useDeleteWatchlistCompany, useWatchlist } from '../api/queries.ts'
 import type { WatchlistCompany } from '../api/types.ts'
-import AddCompanyForm from './AddCompanyForm.tsx'
-import WatchlistTable from './WatchlistTable.tsx'
+import AddCompanyForm from '../components/AddCompanyForm.tsx'
+import WatchlistTable from '../components/WatchlistTable.tsx'
 
 export default function WatchlistPage() {
   const watchlist = useWatchlist()
@@ -22,7 +22,10 @@ export default function WatchlistPage() {
       {watchlist.data && (
         <>
           <AddCompanyForm companies={watchlist.data} />
-          <WatchlistTable companies={watchlist.data} onRemove={handleRemove} isRemoving={deleteCompany.isPending} />
+          {watchlist.data.length === 0 && <p>No companies yet. Add one above.</p>}
+          {watchlist.data.length > 0 && (
+            <WatchlistTable companies={watchlist.data} onRemove={handleRemove} isRemoving={deleteCompany.isPending} />
+          )}
         </>
       )}
 

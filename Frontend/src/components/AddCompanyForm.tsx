@@ -40,7 +40,7 @@ export default function AddCompanyForm({ companies }: AddCompanyFormProps) {
   return (
     <>
       <form className="add-company-form" onSubmit={handleSubmit}>
-        <label>
+        <label className="field">
           Board
           <select value={boardType} onChange={(event) => setBoardType(event.target.value as BoardType)}>
             {Object.entries(BOARD_LABELS).map(([value, label]) => (
@@ -51,18 +51,18 @@ export default function AddCompanyForm({ companies }: AddCompanyFormProps) {
           </select>
         </label>
 
-        <label>
+        <label className="field">
           Company name
           <input maxLength={200} value={companyName} onChange={(event) => setCompanyName(event.target.value)} />
         </label>
 
-        <label>
+        <label className="field">
           Board slug
           <input maxLength={100} value={boardSlug} onChange={(event) => setBoardSlug(event.target.value)} />
         </label>
 
         <button type="submit" disabled={addCompany.isPending}>
-          {addCompany.isPending ? 'Adding...' : 'Add Company'}
+          {addCompany.isPending ? 'Adding…' : 'Add company'}
         </button>
       </form>
 

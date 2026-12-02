@@ -25,7 +25,7 @@ export function useRunNow() {
 export function useWatchlist() {
   return useQuery({
     queryKey: WATCHLIST_KEY,
-    queryFn: getWatchlist
+    queryFn: getWatchlist,
   })
 }
 
@@ -50,7 +50,7 @@ export function useDeleteWatchlistCompany() {
 export function useProfile() {
   return useQuery({
     queryKey: PROFILE_KEY,
-    queryFn: getProfile
+    queryFn: getProfile,
   })
 }
 
