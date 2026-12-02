@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getProfile, getWatchlist, runNow, saveProfile } from './api.ts'
+import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getProfile, getSettings, getWatchlist, runNow, saveProfile, saveSettings } from './api.ts'
 
 const JOBS_KEY = ['jobs'] as const
 const WATCHLIST_KEY = ['watchlist'] as const
 const PROFILE_KEY = ['profile'] as const
+const SETTINGS_KEY = ['settings'] as const
 
 export function useJobs() {
   return useQuery({
@@ -59,5 +60,21 @@ export function useSaveProfile() {
   return useMutation({
     mutationFn: saveProfile,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: PROFILE_KEY }),
+  })
+}
+
+export function useSettings() {
+  return useQuery({
+    queryKey: SETTINGS_KEY,
+    queryFn: getSettings,
+  })
+}
+
+export function useSaveSettings() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: saveSettings,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
   })
 }
