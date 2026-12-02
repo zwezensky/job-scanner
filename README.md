@@ -1,4 +1,4 @@
-# Job Match Scanner
+# JobScanner
 
 A personal job-search tool. Once a day it pulls new postings from public job-board APIs, screens out obvious misses with cheap rule-based filters, has Claude score what's left against my profile, and emails me a short ranked digest.
 
