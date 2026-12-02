@@ -21,7 +21,7 @@ services:
       retries: 10
 
   app:
-    build: ./Backend
+    build: .
 
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

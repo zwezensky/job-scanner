@@ -1,0 +1,26 @@
+# Never bake secrets or the real profile into an image
+.env
+profile.md
+
+# Local build output; the DockerIfile builds its own
+**/target/
+Frontend/dist/
+
+# The Mac's node_modules holds macOS builds of native tools. The image
+# installs its own Linux ones with npm ci.
+**/node_modules/
+
+# IDE, Git, Claude Code and CI files
+**/.idea/
+*.iml
+.vscode/
+.git/
+.github/
+.claude/
+**/.gitignore
+**/.gitattributes
+
+# Docs and the Windows wrapper script, not needed to build or run
+*.md
+Backend/HELP.md
+Backend/mvnw.cmd

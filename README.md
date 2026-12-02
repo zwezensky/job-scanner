@@ -4,7 +4,7 @@ A personal job-search tool. Once a day it pulls new postings from public job-boa
 
 It runs locally with Docker Compose. It's built for one user, with no auth and no cloud deployment, on purpose.
 
-**Stack:** Java 21, Spring Boot 4, Spring Data JPA, PostgreSQL, Liquibase, Spring Mail, the Anthropic Java SDK, Docker Compose, and GitHub Actions.
+**Stack:** Java 21, Spring Boot 4, Spring Data JPA, PostgreSQL, Liquibase, Spring Mail, the Anthropic Java SDK, React with TypeScript and Vite, Docker Compose, and GitHub Actions.
 
 ## How it works
 
@@ -43,10 +43,11 @@ You need Docker Desktop.
    - A Gmail address and a Gmail [app password](https://myaccount.google.com/apppasswords) for sending the digest
    - An Anthropic API key
    - A Hirebase API key (optional; without it, discovery is skipped)
-2. Start the database and the app:
+2. Start the database and the app, then open http://localhost:8080:
    ```bash
    docker compose up -d --build
    ```
+   The image builds the React UI too, so there's nothing else to install. The UI covers steps 3 to 5 as well; the `curl` commands do the same through the API.
 3. Load your profile. Copy `sample-profile.md` to `profile.md` (git-ignored), rewrite it about yourself, then:
    ```bash
    curl -X PUT -H "Content-Type: text/plain" --data-binary @profile.md http://localhost:8080/api/profile
@@ -75,9 +76,21 @@ You need Docker Desktop.
 
 Errors use the standard RFC 9457 `ProblemDetail` format.
 
+### Working on the UI
+
+The UI on port 8080 is rebuilt only by `docker compose up -d --build`. For hot reload while editing it, run the Vite dev server (needs Node), which forwards `/api` calls to the app on 8080:
+
+```bash
+cd Frontend
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173.
+
 ## Docker and CI
 
-- **Dockerfile** (`Backend/Dockerfile`): a multi-stage build. A JDK stage downloads dependencies in their own layer, so they stay cached until `pom.xml` changes, then packages the jar. A slim JRE stage runs it.
+- **Dockerfile** (`Dockerfile`): a three-stage build from the repo root. A Node stage builds the React UI. A JDK stage downloads dependencies in their own layer, so they stay cached until `pom.xml` changes, copies the UI into Spring's static folder, and packages the jar. A slim JRE stage runs it, so one image serves both the UI and the API.
 - **Compose** (`compose.yaml`): Postgres 17 with a named volume and a healthcheck, and the app waits for the database to be healthy before it starts. Secrets come from `.env` and never go into the image.
 - **GitHub Actions** (`.github/workflows/ci.yml`): on every push, CI builds the backend, runs the unit tests, and builds the Docker image. CI never calls the real Claude API.
 
