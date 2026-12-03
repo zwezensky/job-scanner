@@ -7,6 +7,10 @@ import com.zwezensky.backend.source.JobSourceFetcher;
 import com.zwezensky.backend.source.SourceCursor;
 import com.zwezensky.backend.source.SourceCursorRepository;
 import com.zwezensky.backend.source.ashby.AshbyPayService;
+import com.zwezensky.backend.source.ashby.AshbyPostingLink;
+import com.zwezensky.backend.watchlist.BoardType;
+import com.zwezensky.backend.watchlist.WatchlistCompany;
+import com.zwezensky.backend.watchlist.WatchlistCompanyRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -16,15 +20,19 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
  * Hirebase charges per job returned, so each search keeps a cursor and asks only for jobs
  * it hasn't seen. The search reuses the title and pay filter settings, so quota isn't spent
  * on jobs those filters would reject; the filters still run afterward as the final check.
- * Hirebase often misses pay on jobs hosted on Ashby, so Ashby fills it in before the filters run.
+ * Jobs from Ashby boards on the watchlist are dropped, since AshbyFetcher already fetches them.
+ * Hirebase often misses pay on the other jobs hosted on Ashby, so Ashby fills it in before the filters run.
  */
 @Component
 public class HirebaseFetcher implements JobSourceFetcher {
@@ -36,6 +44,7 @@ public class HirebaseFetcher implements JobSourceFetcher {
     private final HirebaseClient client;
     private final HirebaseNormalizer normalizer;
     private final AshbyPayService ashbyPayService;
+    private final WatchlistCompanyRepository watchlistCompanyRepository;
     private final SourceCursorRepository cursorRepository;
     private final Clock clock;
 
@@ -44,6 +53,7 @@ public class HirebaseFetcher implements JobSourceFetcher {
                            HirebaseClient client,
                            HirebaseNormalizer normalizer,
                            AshbyPayService ashbyPayService,
+                           WatchlistCompanyRepository watchlistCompanyRepository,
                            SourceCursorRepository cursorRepository,
                            Clock clock) {
         this.properties = properties;
@@ -51,6 +61,7 @@ public class HirebaseFetcher implements JobSourceFetcher {
         this.client = client;
         this.normalizer = normalizer;
         this.ashbyPayService = ashbyPayService;
+        this.watchlistCompanyRepository = watchlistCompanyRepository;
         this.cursorRepository = cursorRepository;
         this.clock = clock;
     }
@@ -62,11 +73,30 @@ public class HirebaseFetcher implements JobSourceFetcher {
             return List.of();
         }
         FilterSettings filterSettings = settingsService.loadFilterSettings();
-        List<Job> jobs = properties.searches().stream()
+        List<Job> jobs = dropJobsFromWatchedAshbyBoards(properties.searches().stream()
                 .flatMap(search -> runSearch(search, filterSettings).stream())
-                .toList();
+                .toList());
         ashbyPayService.fillMissingPay(jobs);
         return jobs;
+    }
+
+    private List<Job> dropJobsFromWatchedAshbyBoards(List<Job> jobs) {
+        Set<String> watchedBoardSlugs = watchlistCompanyRepository.findByBoardTypeOrderByCompanyName(BoardType.ASHBY).stream()
+                .map(WatchlistCompany::getBoardSlug)
+                .collect(Collectors.toSet());
+        List<Job> unwatchedJobs = jobs.stream()
+                .filter(job -> isOnWatchedAshbyBoard(job, watchedBoardSlugs) == false)
+                .toList();
+        if (unwatchedJobs.size() < jobs.size()) {
+            log.info("Hirebase: dropped {} jobs from Ashby boards on the watchlist", jobs.size() - unwatchedJobs.size());
+        }
+        return unwatchedJobs;
+    }
+
+    private static boolean isOnWatchedAshbyBoard(Job job, Set<String> watchedBoardSlugs) {
+        return AshbyPostingLink.parse(job.getUrl())
+                .map(link -> watchedBoardSlugs.contains(link.boardSlug().toLowerCase(Locale.ROOT)))
+                .orElse(false);
     }
 
     /**

@@ -79,7 +79,7 @@ class AshbyPayServiceTest {
 
     @Test
     void leavesPayMissingWhenAshbyHidesItOrPostingIsGone() {
-        when(client.fetchPostings("finni")).thenReturn(List.of(new AshbyJobBoard.Posting(POSTING_ID, null)));
+        when(client.fetchPostings("finni")).thenReturn(List.of(posting(POSTING_ID, (AshbyJobBoard.Compensation) null)));
         Job hidden = ashbyJob("finni", POSTING_ID, null, null);
         Job gone = ashbyJob("finni", OTHER_POSTING_ID, null, null);
 
@@ -110,7 +110,11 @@ class AshbyPayServiceTest {
     }
 
     private static AshbyJobBoard.Posting posting(String id, AshbyJobBoard.SummaryComponent salary) {
-        return new AshbyJobBoard.Posting(id, new AshbyJobBoard.Compensation(List.of(salary)));
+        return posting(id, new AshbyJobBoard.Compensation(List.of(salary)));
+    }
+
+    private static AshbyJobBoard.Posting posting(String id, AshbyJobBoard.Compensation compensation) {
+        return new AshbyJobBoard.Posting(id, null, null, null, null, null, null, null, null, null, compensation);
     }
 
     private static AshbyJobBoard.SummaryComponent salary(String currency, String interval, Double min, Double max) {

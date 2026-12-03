@@ -10,14 +10,14 @@ It runs locally with Docker Compose. It's built for one user, with no auth and n
 
 ```mermaid
 flowchart LR
-    A[Fetch<br/>Greenhouse · Lever · Hirebase] --> B[Normalize<br/>one Job shape]
+    A[Fetch<br/>Greenhouse · Lever · Ashby · Hirebase] --> B[Normalize<br/>one Job shape]
     B --> C[Cheap filters<br/>plain Java]
     C --> D[(Store + dedupe<br/>PostgreSQL)]
     D --> E[Claude fit check<br/>structured output]
     E --> F[Email digest<br/>ranked by score]
 ```
 
-1. **Fetch.** Greenhouse and Lever boards for the companies on a watchlist, plus Hirebase, a discovery API that reads company career pages and ATSs (including Workday and iCIMS) for companies I haven't heard of. When Hirebase misses the pay on a job hosted on Ashby, it comes from Ashby's free public API instead. Each board is one `JobSourceFetcher`, so a new source is one new class.
+1. **Fetch.** Greenhouse, Lever, and Ashby boards for the companies on a watchlist, plus Hirebase, a discovery API that reads company career pages and ATSs (including Workday and iCIMS) for companies I haven't heard of. When Hirebase misses the pay on a job hosted on Ashby, it comes from Ashby's free public API instead, and jobs from Ashby boards already on the watchlist are dropped so they don't show up twice. Each board is one `JobSourceFetcher`, so a new source is one new class.
 2. **Normalize.** Each source maps its own JSON (and quirks, like pay hidden in HTML) into one `Job`: company, title, location, remote flag, pay range, posted date, URL, description.
 3. **Filter.** Five configurable rules run before anything is stored: posted in the last 72 hours, seniority keywords in the title, required tech keywords, location, and a pay floor. Filters reject only on evidence. A posting with no pay range or no location passes, and Claude judges it instead.
 4. **Store and dedupe.** Only jobs that pass are saved, with a unique key on (source, external id). Reposts with a new id come through again on purpose, since a refreshed listing is a good time to apply. Schema changes go through Liquibase changesets, and Hibernate only validates the schema.
@@ -50,7 +50,7 @@ You need Docker Desktop.
    The image builds the React UI too, so there's nothing else to install.
 3. **Profile page:** paste in your profile, the text Claude scores each job against. `sample-profile.md` shows the shape. Until a profile is saved, jobs stay unscored.
 4. **Settings page:** check the filters. The defaults are mine (senior titles, Java or front-end keywords, remote US or hybrid in Colorado Springs, a $165k pay floor). The digest goes to your Gmail address unless you enter another one.
-5. **Watchlist page:** add the companies whose Greenhouse or Lever boards you want checked. The slug is the last part of the board URL, such as `boards.greenhouse.io/{slug}` or `jobs.lever.co/{slug}`.
+5. **Watchlist page:** add the companies whose Greenhouse, Lever, or Ashby boards you want checked. The slug is the last part of the board URL, such as `boards.greenhouse.io/{slug}`, `jobs.lever.co/{slug}`, or `jobs.ashbyhq.com/{slug}`.
 6. **Results page:** press **Run now** to run the pipeline without waiting for the schedule. A run can take several minutes, since each new job is a Claude call.
 
 ### Schedule

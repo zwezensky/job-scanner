@@ -4,11 +4,11 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Optional;
 
-record AshbyPostingLink(String boardSlug, String postingId) {
+public record AshbyPostingLink(String boardSlug, String postingId) {
 
     private static final String ASHBY_JOBS_HOST = "jobs.ashbyhq.com";
 
-    static Optional<AshbyPostingLink> parse(String url) {
+    public static Optional<AshbyPostingLink> parse(String url) {
         if (url == null) {
             return Optional.empty();
         }

@@ -2,5 +2,6 @@ package com.zwezensky.backend.watchlist;
 
 public enum BoardType {
     GREENHOUSE,
-    LEVER
+    LEVER,
+    ASHBY
 }

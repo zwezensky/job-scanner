@@ -51,7 +51,7 @@ public class AshbyPayService {
 
             for (JobOnAshby jobOnAshby : board.getValue()) {
                 Optional<PayRange> pay = Optional.ofNullable(postingsById.get(jobOnAshby.link().postingId()))
-                        .flatMap(AshbyPayService::annualUsdSalary);
+                        .flatMap(AshbyJobBoard.Posting::annualUsdSalary);
                 if (pay.isPresent()) {
                     jobOnAshby.job().fillMissingPay(pay.get().min(), pay.get().max());
                     filled++;
@@ -60,19 +60,5 @@ public class AshbyPayService {
         }
         int jobsNeedingPay = jobsByBoard.values().stream().mapToInt(List::size).sum();
         log.info("Ashby pay: filled {} of {} jobs from {} boards", filled, jobsNeedingPay, jobsByBoard.size());
-    }
-
-    static Optional<PayRange> annualUsdSalary(AshbyJobBoard.Posting posting) {
-        if (posting.compensation() == null || posting.compensation().summaryComponents() == null) {
-            return Optional.empty();
-        }
-        return posting.compensation().summaryComponents().stream()
-                .filter(component -> "Salary".equals(component.compensationType())
-                        && "USD".equals(component.currencyCode())
-                        && "1 YEAR".equals(component.interval())
-                        && component.minValue() != null
-                        && component.maxValue() != null)
-                .findFirst()
-                .map(salary -> new PayRange((int) Math.round(salary.minValue()), (int) Math.round(salary.maxValue())));
     }
 }

@@ -19,6 +19,10 @@ public class AshbyClient {
         this.restClient = builder.baseUrl(properties.baseUrl()).build();
     }
 
+    /**
+     * Fetches every open posting on one board, with pay. Never throws: a wrong slug (404),
+     * an Ashby outage or a timeout is logged and returns an empty list.
+     */
     public List<AshbyJobBoard.Posting> fetchPostings(String boardSlug) {
         try {
             AshbyJobBoard board = restClient.get()
@@ -29,6 +33,7 @@ public class AshbyClient {
             if (board == null || board.jobs() == null) {
                 return List.of();
             }
+            log.info("Ashby board '{}': fetched {} postings", boardSlug, board.jobs().size());
             return board.jobs();
         } catch (RestClientException e) {
             log.warn("Ashby board '{}': fetch failed: {}", boardSlug, e.getMessage());

@@ -1,6 +1,6 @@
 export type JobStatus = 'NEW' | 'SENT'
 export type ScoringStatus = 'UNSCORED' | 'SCORED' | 'NEEDS_REVIEW'
-export type BoardType = 'GREENHOUSE' | 'LEVER'
+export type BoardType = 'GREENHOUSE' | 'LEVER' | 'ASHBY'
 
 export interface ScoringSummary {
   scored: number
