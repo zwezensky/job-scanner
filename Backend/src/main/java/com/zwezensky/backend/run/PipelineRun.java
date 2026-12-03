@@ -11,7 +11,6 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** A record of one pipeline run and what it did. */
 @Entity
 @Table(name = "pipeline_run")
 public class PipelineRun {
@@ -73,5 +72,21 @@ public class PipelineRun {
         this.jobsLeftUnscored = result.scoring().leftUnscored();
         this.emailSent = result.emailSent();
         this.emailedJobs = result.emailedJobs();
+    }
+
+    public RunTrigger getTriggeredBy() {
+        return triggeredBy;
+    }
+
+    public Instant getFinishedAt() {
+        return finishedAt;
+    }
+
+    public boolean isEmailSent() {
+        return emailSent;
+    }
+
+    public int getEmailedJobs() {
+        return emailedJobs;
     }
 }

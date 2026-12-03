@@ -1,6 +1,7 @@
 import { useJobs, useRunNow } from '../api/queries.ts'
 import type { JobResult, RunResult } from '../api/types.ts'
 import JobsTable from '../components/JobsTable.tsx'
+import LastRunStatus from '../components/LastRunStatus.tsx'
 
 export default function ResultsPage() {
   const jobs = useJobs()
@@ -19,6 +20,8 @@ export default function ResultsPage() {
       <button type="button" className="run-now" onClick={handleRunNow} disabled={runNow.isPending}>
         {runNow.isPending ? 'Running…' : 'Run now'}
       </button>
+
+      <LastRunStatus />
 
       {runNow.isError && <p role="alert">Run failed: {runNow.error.message}</p>}
       {runNow.isSuccess && <p>{describeRun(runNow.data)}</p>}

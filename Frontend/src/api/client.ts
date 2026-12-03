@@ -16,6 +16,12 @@ export async function request(path: string, init?: RequestInit): Promise<Respons
   return response
 }
 
+// Endpoints answer 204 No Content when there is nothing yet. That is a success, not an error.
+export async function requestOrNullIfNoContent(path: string): Promise<Response | null> {
+  const response = await request(path)
+  return response.status === 204 ? null : response
+}
+
 export async function getJson<T>(path: string): Promise<T> {
   const response = await request(path)
   return (await response.json()) as T

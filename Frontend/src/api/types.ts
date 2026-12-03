@@ -1,6 +1,7 @@
 export type JobStatus = 'NEW' | 'SENT'
 export type ScoringStatus = 'UNSCORED' | 'SCORED' | 'NEEDS_REVIEW'
 export type BoardType = 'GREENHOUSE' | 'LEVER' | 'ASHBY'
+export type RunTrigger = 'SCHEDULED' | 'MANUAL'
 
 export interface ScoringSummary {
   scored: number
@@ -14,6 +15,13 @@ export interface RunResult {
   saved: number
   skipped: number
   scoring: ScoringSummary
+  emailSent: boolean
+  emailedJobs: number
+}
+
+export interface PipelineRun {
+  finishedAt: string
+  triggeredBy: RunTrigger
   emailSent: boolean
   emailedJobs: number
 }

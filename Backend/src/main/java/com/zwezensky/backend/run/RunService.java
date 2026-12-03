@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class RunService {
@@ -52,6 +53,10 @@ public class RunService {
         this.pipelineRunRepository = pipelineRunRepository;
         this.businessDay = businessDay;
         this.clock = clock;
+    }
+
+    public Optional<PipelineRunDto> findLatestRun() {
+        return pipelineRunRepository.findFirstByOrderByFinishedAtDesc().map(PipelineRunDto::from);
     }
 
     public synchronized void runIfNotDoneToday() {

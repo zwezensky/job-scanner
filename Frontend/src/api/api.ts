@@ -1,5 +1,5 @@
-import { ApiError, getJson, request, sendJson } from './client.ts'
-import type { JobResult, NewWatchlistCompany, RunResult, Settings, WatchlistCompany } from './types.ts'
+import { getJson, request, requestOrNullIfNoContent, sendJson } from './client.ts'
+import type { JobResult, NewWatchlistCompany, PipelineRun, RunResult, Settings, WatchlistCompany } from './types.ts'
 
 export function getJobs(): Promise<JobResult[]> {
   return getJson('/api/jobs')
@@ -7,6 +7,11 @@ export function getJobs(): Promise<JobResult[]> {
 
 export function runNow(): Promise<RunResult> {
   return sendJson('POST', '/api/runs')
+}
+
+export async function getLatestRun(): Promise<PipelineRun | null> {
+  const response = await requestOrNullIfNoContent('/api/runs/latest')
+  return response ? ((await response.json()) as PipelineRun) : null
 }
 
 export function getWatchlist(): Promise<WatchlistCompany[]> {
@@ -29,17 +34,10 @@ export function saveSettings(settings: Settings): Promise<Settings> {
   return sendJson('PUT', '/api/settings', settings)
 }
 
-// The profile is plain text, not JSON. The backend answers 404 until one is saved.
+// The profile is plain text, not JSON.
 export async function getProfile(): Promise<string> {
-  try {
-    const response = await request('/api/profile')
-    return await response.text()
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      return ''
-    }
-    throw error
-  }
+  const response = await requestOrNullIfNoContent('/api/profile')
+  return response ? await response.text() : ''
 }
 
 export async function saveProfile(profileText: string): Promise<void> {

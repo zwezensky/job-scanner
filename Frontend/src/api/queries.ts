@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getProfile, getSettings, getWatchlist, runNow, saveProfile, saveSettings } from './api.ts'
+import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getLatestRun, getProfile, getSettings, getWatchlist, runNow, saveProfile, saveSettings } from './api.ts'
 
 const JOBS_KEY = ['jobs'] as const
+const LATEST_RUN_KEY = ['runs', 'latest'] as const
 const WATCHLIST_KEY = ['watchlist'] as const
 const PROFILE_KEY = ['profile'] as const
 const SETTINGS_KEY = ['settings'] as const
@@ -18,7 +19,17 @@ export function useRunNow() {
 
   return useMutation({
     mutationFn: runNow,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: JOBS_KEY }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: JOBS_KEY })
+      queryClient.invalidateQueries({ queryKey: LATEST_RUN_KEY })
+    },
+  })
+}
+
+export function useLatestRun() {
+  return useQuery({
+    queryKey: LATEST_RUN_KEY,
+    queryFn: getLatestRun,
   })
 }
 

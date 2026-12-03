@@ -21,7 +21,9 @@ public class ProfileController {
 
     @GetMapping
     public ResponseEntity<String> getProfile() {
-        return ResponseEntity.of(settingsService.loadProfileText());
+        return settingsService.loadProfileText()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PutMapping(consumes = MediaType.TEXT_PLAIN_VALUE)
