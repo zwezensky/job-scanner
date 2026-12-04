@@ -18,6 +18,8 @@ public record FitAssessment(
         Optional<String> excludeReason,
         @JsonPropertyDescription("The requirements that decide whether the candidate could get and do this job")
         List<Requirement> requirements,
+        @JsonPropertyDescription("The tier, from the profile's stack tiers, of the main language, framework, or tool the role's work is done in; NOT_APPLICABLE if the profile has no tiers, they don't apply to this role, or the posting doesn't say")
+        StackTier primaryStackTier,
         @JsonPropertyDescription("True if the title is above the profile's target levels, or required years exceed the candidate's by 2 or more")
         boolean levelAboveTarget,
         @JsonPropertyDescription("True if the main thing this role exists to do is something the candidate lacks")
@@ -45,6 +47,7 @@ public record FitAssessment(
         if (excludeReason.isEmpty() && requirements.stream().noneMatch(requirement -> requirement.type() == Type.REQUIRED)) {
             throw new IllegalArgumentException("requirements must include at least one REQUIRED item");
         }
+        Objects.requireNonNull(primaryStackTier, "primaryStackTier must not be null");
         requireAdjustment(niceToHaveBonus, "niceToHaveBonus");
         requireAdjustment(flagPenalty, "flagPenalty");
         requireText(fit, "fit");
@@ -79,6 +82,14 @@ public record FitAssessment(
             Objects.requireNonNull(status, "requirement status must not be null");
             requireText(evidence, "requirement evidence");
         }
+    }
+
+    public enum StackTier {
+        FULL_MATCH,
+        EASY_STRETCH,
+        REAL_STRETCH,
+        DEALBREAKER,
+        NOT_APPLICABLE
     }
 
     public enum Type {

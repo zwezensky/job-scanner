@@ -1,5 +1,6 @@
 package com.zwezensky.backend.scoring;
 
+import com.zwezensky.backend.scoring.FitAssessment.StackTier;
 import com.zwezensky.backend.scoring.FitAssessment.Status;
 import com.zwezensky.backend.scoring.FitAssessment.Type;
 
@@ -23,6 +24,7 @@ public final class ScoreCalculator {
     private static final int THREE_OR_MORE_MISSING_CAP = 45;
     private static final int LEVEL_ABOVE_TARGET_CAP = 55;
     private static final int TWO_MISSING_CAP = 60;
+    private static final int REAL_STRETCH_CAP = 60;
     private static final int PAY_BELOW_TARGET_CAP = 70;
     private static final int ONE_MISSING_CAP = 75;
 
@@ -49,15 +51,20 @@ public final class ScoreCalculator {
     static int lowestCap(FitAssessment assessment) {
         long missing = requiredItems(assessment, Status.MISSING);
         return IntStream.of(
-                        assessment.excludeReason().isPresent() ? EXCLUDED_CAP : 100,
+                        isExcluded(assessment) ? EXCLUDED_CAP : 100,
                         assessment.coreWorkMissing() ? CORE_WORK_MISSING_CAP : 100,
                         missing >= 3 ? THREE_OR_MORE_MISSING_CAP : 100,
                         assessment.levelAboveTarget() ? LEVEL_ABOVE_TARGET_CAP : 100,
                         missing == 2 ? TWO_MISSING_CAP : 100,
+                        assessment.primaryStackTier() == StackTier.REAL_STRETCH ? REAL_STRETCH_CAP : 100,
                         assessment.payTopBelowTarget() ? PAY_BELOW_TARGET_CAP : 100,
                         missing == 1 ? ONE_MISSING_CAP : 100)
                 .min()
                 .getAsInt();
+    }
+
+    private static boolean isExcluded(FitAssessment assessment) {
+        return assessment.excludeReason().isPresent() || assessment.primaryStackTier() == StackTier.DEALBREAKER;
     }
 
     private static long requiredItems(FitAssessment assessment) {

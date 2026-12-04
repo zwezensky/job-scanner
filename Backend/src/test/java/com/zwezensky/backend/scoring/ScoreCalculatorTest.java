@@ -1,5 +1,6 @@
 package com.zwezensky.backend.scoring;
 
+import com.zwezensky.backend.scoring.FitAssessment.StackTier;
 import com.zwezensky.backend.scoring.FitAssessment.Status;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -86,6 +87,31 @@ class ScoreCalculatorTest {
         assertThat(ScoreCalculator.score(assessment().required(Status.MET, 4).coreWorkMissing().build())).isEqualTo(35);
         assertThat(ScoreCalculator.score(assessment().required(Status.MET, 4).levelAboveTarget().build())).isEqualTo(55);
         assertThat(ScoreCalculator.score(assessment().required(Status.MET, 4).payTopBelowTarget().build())).isEqualTo(70);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "FULL_MATCH, 95",
+            "EASY_STRETCH, 95",
+            "NOT_APPLICABLE, 95",
+            "REAL_STRETCH, 60",
+            "DEALBREAKER, 24"
+    })
+    void capsByStackTier(StackTier tier, int expectedScore) {
+        assertThat(ScoreCalculator.score(assessment().required(Status.MET, 4).stackTier(tier).build()))
+                .isEqualTo(expectedScore);
+    }
+
+    // One missing item scores 75 either way; a real-stretch stack pulls it down to 60.
+    @Test
+    void realStretchStackScoresBelowSameGapOnFullMatchStack() {
+        FitAssessment fullMatch = assessment().required(Status.MET, 5).required(Status.MISSING, 1)
+                .stackTier(StackTier.FULL_MATCH).build();
+        FitAssessment realStretch = assessment().required(Status.MET, 5).required(Status.MISSING, 1)
+                .stackTier(StackTier.REAL_STRETCH).build();
+
+        assertThat(ScoreCalculator.score(fullMatch)).isEqualTo(75);
+        assertThat(ScoreCalculator.score(realStretch)).isEqualTo(60);
     }
 
     @Test

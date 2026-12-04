@@ -2,6 +2,7 @@ package com.zwezensky.backend.scoring;
 
 import com.anthropic.core.ObjectMappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zwezensky.backend.scoring.FitAssessment.StackTier;
 import com.zwezensky.backend.scoring.FitAssessment.Status;
 import com.zwezensky.backend.scoring.FitAssessment.Type;
 import org.junit.jupiter.api.Test;
@@ -92,15 +93,25 @@ class FitAssessmentTest {
     }
 
     @Test
+    void rejectsMissingStackTier() {
+        String json = json("null", "[" + REQUIREMENT + "]", 0, 0, "\"f\"").replace("\"primaryStackTier\": \"NOT_APPLICABLE\", ", "");
+
+        assertThatThrownBy(() -> parse(json))
+                .rootCause()
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("primaryStackTier must not be null");
+    }
+
+    @Test
     void rejectsNullOptionalWhenBuiltInJava() {
-        assertThatThrownBy(() -> new FitAssessment(null, List.of(), false, false, false, 0, 0, "f", "w"))
+        assertThatThrownBy(() -> new FitAssessment(null, List.of(), StackTier.NOT_APPLICABLE, false, false, false, 0, 0, "f", "w"))
                 .isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void copiesTheRequirementsList() {
         var requirements = new java.util.ArrayList<>(List.of(new FitAssessment.Requirement("Java", Type.REQUIRED, Status.MET, "Java")));
-        FitAssessment assessment = new FitAssessment(Optional.empty(), requirements, false, false, false, 0, 0, "f", "w");
+        FitAssessment assessment = new FitAssessment(Optional.empty(), requirements, StackTier.NOT_APPLICABLE, false, false, false, 0, 0, "f", "w");
 
         requirements.clear();
 
@@ -113,7 +124,7 @@ class FitAssessmentTest {
 
     private static String json(String excludeReason, String requirements, int bonus, int penalty, String fit) {
         return """
-                {"excludeReason": %s, "requirements": %s, "levelAboveTarget": false, "coreWorkMissing": false,
+                {"excludeReason": %s, "requirements": %s, "primaryStackTier": "NOT_APPLICABLE", "levelAboveTarget": false, "coreWorkMissing": false,
                  "payTopBelowTarget": false, "niceToHaveBonus": %d, "flagPenalty": %d, "fit": %s, "watch": "No pay listed."}
                 """.formatted(excludeReason, requirements, bonus, penalty, fit);
     }
