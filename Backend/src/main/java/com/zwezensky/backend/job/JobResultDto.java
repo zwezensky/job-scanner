@@ -18,7 +18,7 @@ public record JobResultDto(
         String excludeReason,
         JobStatus status) {
 
-    static JobResultDto from(Job job) {
+    public static JobResultDto from(Job job) {
         return new JobResultDto(
                 job.getId(),
                 job.getCompany(),

@@ -8,7 +8,9 @@ import com.zwezensky.backend.job.ScoringStatus;
 import com.zwezensky.backend.settings.SettingsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
@@ -58,7 +60,7 @@ public class JobScoringService {
             return new ScoringSummary(0, 0, unscoredJobs.size());
         }
         String profile = profileText.get();
-        long jobsScoredToday = jobRepository.countByScoredAtGreaterThanEqual(businessDay.startOfToday());
+        long jobsScoredToday = countJobsScoredToday();
         int scored = 0;
         int needsReview = 0;
 
@@ -88,6 +90,31 @@ public class JobScoringService {
         ScoringSummary summary = new ScoringSummary(scored, needsReview, unscoredJobs.size() - scored - needsReview);
         log.info("Scoring finished: {}", summary);
         return summary;
+    }
+
+    public Job rescoreJob(long jobId) {
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No job with id " + jobId));
+        String profile = settingsService.loadProfileText()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "No profile saved yet. Load one with PUT /api/profile"));
+        if (countJobsScoredToday() >= scoringProperties.dailyJobCap()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Daily scoring cap of " + scoringProperties.dailyJobCap() + " jobs reached");
+        }
+        Integer previousScore = job.getScore();
+        try {
+            ScoringStatus status = scoreAndSave(profile, job);
+            log.info("Rescored {} | {}: {} -> {}", job.getCompany(), job.getTitle(), previousScore,
+                    status == ScoringStatus.SCORED ? job.getScore() : "needs review");
+            return job;
+        } catch (AnthropicException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Claude API unavailable: " + e.getMessage(), e);
+        }
+    }
+
+    private long countJobsScoredToday() {
+        return jobRepository.countByScoredAtGreaterThanEqual(businessDay.startOfToday());
     }
 
     private ScoringStatus scoreAndSave(String profile, Job job) {

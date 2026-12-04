@@ -9,6 +9,8 @@ import com.zwezensky.backend.job.ScoringStatus;
 import com.zwezensky.backend.settings.SettingsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -133,6 +136,51 @@ class JobScoringServiceTest {
 
         assertThat(summary).isEqualTo(new ScoringSummary(0, 0, 2));
         verify(claudeScorerService, never()).assessJob(any(), any());
+    }
+
+    @Test
+    void rescoreReplacesResultOfScoredJob() {
+        Job job = job("1");
+        job.markScored(40, "{}", "old fit", "old watch", "old reason", NOW.minusSeconds(86_400));
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(job));
+        when(claudeScorerService.assessJob(any(), any())).thenReturn(ASSESSMENT);
+
+        serviceWithCap(50).rescoreJob(1L);
+
+        assertThat(job.getScore()).isEqualTo(95);
+        assertThat(job.getExcludeReason()).isNull();
+        assertThat(job.getScoredAt()).isEqualTo(NOW);
+        verify(jobRepository).save(job);
+    }
+
+    @Test
+    void rescoreRejectsUnknownJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> serviceWithCap(50).rescoreJob(1L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void rescoreRespectsDailyJobCap() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(job("1")));
+        when(jobRepository.countByScoredAtGreaterThanEqual(any())).thenReturn(50L);
+
+        assertThatThrownBy(() -> serviceWithCap(50).rescoreJob(1L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        verify(claudeScorerService, never()).assessJob(any(), any());
+    }
+
+    @Test
+    void rescoreReportsApiFailureAsUnavailable() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(job("1")));
+        when(claudeScorerService.assessJob(any(), any())).thenThrow(new AnthropicIoException("connection refused"));
+
+        assertThatThrownBy(() -> serviceWithCap(50).rescoreJob(1L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
 
     private JobScoringService serviceWithCap(int dailyJobCap) {
