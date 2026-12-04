@@ -1,7 +1,9 @@
 package com.zwezensky.backend.source.ashby;
 
 import com.zwezensky.backend.job.Job;
+import com.zwezensky.backend.source.JobBoardPostingLink;
 import com.zwezensky.backend.source.PayRange;
+import com.zwezensky.backend.watchlist.BoardType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -27,14 +29,15 @@ public class AshbyPayService {
         this.client = client;
     }
 
-    private record JobOnAshby(Job job, AshbyPostingLink link) {
+    private record JobOnAshby(Job job, JobBoardPostingLink link) {
     }
 
     /** Fetches each board once, however many of its jobs need pay. Jobs Ashby has no annual USD pay for are left as they are. */
     public void fillMissingPay(List<Job> jobs) {
         Map<String, List<JobOnAshby>> jobsByBoard = jobs.stream()
                 .filter(job -> job.getPayMin() == null && job.getPayMax() == null)
-                .flatMap(job -> AshbyPostingLink.parse(job.getUrl())
+                .flatMap(job -> JobBoardPostingLink.parse(job.getUrl())
+                        .filter(link -> link.boardType() == BoardType.ASHBY)
                         .map(link -> new JobOnAshby(job, link))
                         .stream())
                 .collect(Collectors.groupingBy(jobOnAshby -> jobOnAshby.link().boardSlug()));

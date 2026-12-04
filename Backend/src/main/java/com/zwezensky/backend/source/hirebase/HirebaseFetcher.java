@@ -3,13 +3,12 @@ package com.zwezensky.backend.source.hirebase;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.settings.FilterSettings;
 import com.zwezensky.backend.settings.SettingsService;
+import com.zwezensky.backend.source.JobBoardPostingLink;
 import com.zwezensky.backend.source.JobSourceFetcher;
 import com.zwezensky.backend.source.SourceCursor;
 import com.zwezensky.backend.source.SourceCursorRepository;
 import com.zwezensky.backend.source.ashby.AshbyPayService;
-import com.zwezensky.backend.source.ashby.AshbyPostingLink;
 import com.zwezensky.backend.watchlist.BoardType;
-import com.zwezensky.backend.watchlist.WatchlistCompany;
 import com.zwezensky.backend.watchlist.WatchlistCompanyRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,8 +18,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -31,7 +33,7 @@ import java.util.stream.Stream;
  * Hirebase charges per job returned, so each search keeps a cursor and asks only for jobs
  * it hasn't seen. The search reuses the title and pay filter settings, so quota isn't spent
  * on jobs those filters would reject; the filters still run afterward as the final check.
- * Jobs from Ashby boards on the watchlist are dropped, since AshbyFetcher already fetches them.
+ * Jobs linked to a board on the watchlist are dropped, since that board's own fetcher already gets them.
  * Hirebase often misses pay on the other jobs hosted on Ashby, so Ashby fills it in before the filters run.
  */
 @Component
@@ -73,30 +75,42 @@ public class HirebaseFetcher implements JobSourceFetcher {
             return List.of();
         }
         FilterSettings filterSettings = settingsService.loadFilterSettings();
-        List<Job> jobs = dropJobsFromWatchedAshbyBoards(properties.searches().stream()
+        List<Job> jobs = dropJobsFromWatchedBoards(properties.searches().stream()
                 .flatMap(search -> runSearch(search, filterSettings).stream())
                 .toList());
         ashbyPayService.fillMissingPay(jobs);
         return jobs;
     }
 
-    private List<Job> dropJobsFromWatchedAshbyBoards(List<Job> jobs) {
-        Set<String> watchedBoardSlugs = watchlistCompanyRepository.findByBoardTypeOrderByCompanyName(BoardType.ASHBY).stream()
-                .map(WatchlistCompany::getBoardSlug)
+    private record WatchedBoard(BoardType boardType, String boardSlug) {
+    }
+
+    private List<Job> dropJobsFromWatchedBoards(List<Job> jobs) {
+        Set<WatchedBoard> watchedBoards = watchlistCompanyRepository.findAllByOrderByCompanyName().stream()
+                .map(company -> new WatchedBoard(company.getBoardType(), company.getBoardSlug()))
                 .collect(Collectors.toSet());
-        List<Job> unwatchedJobs = jobs.stream()
-                .filter(job -> isOnWatchedAshbyBoard(job, watchedBoardSlugs) == false)
-                .toList();
-        if (unwatchedJobs.size() < jobs.size()) {
-            log.info("Hirebase: dropped {} jobs from Ashby boards on the watchlist", jobs.size() - unwatchedJobs.size());
+        Map<BoardType, Long> droppedCountsByBoardType = new EnumMap<>(BoardType.class);
+        List<Job> unwatchedJobs = new ArrayList<>();
+        for (Job job : jobs) {
+            Optional<BoardType> watchedBoardType = watchedBoardTypeOf(job, watchedBoards);
+            if (watchedBoardType.isPresent()) {
+                droppedCountsByBoardType.merge(watchedBoardType.get(), 1L, Long::sum);
+            } else {
+                unwatchedJobs.add(job);
+            }
+        }
+        if (droppedCountsByBoardType.isEmpty() == false) {
+            log.info("Hirebase: dropped jobs from boards on the watchlist: {}", droppedCountsByBoardType);
         }
         return unwatchedJobs;
     }
 
-    private static boolean isOnWatchedAshbyBoard(Job job, Set<String> watchedBoardSlugs) {
-        return AshbyPostingLink.parse(job.getUrl())
-                .map(link -> watchedBoardSlugs.contains(link.boardSlug().toLowerCase(Locale.ROOT)))
-                .orElse(false);
+    // Watchlist slugs are stored lowercase, but Hirebase links keep the board's own case (jobs.lever.co/Flex).
+    private static Optional<BoardType> watchedBoardTypeOf(Job job, Set<WatchedBoard> watchedBoards) {
+        return JobBoardPostingLink.parse(job.getUrl())
+                .filter(link -> watchedBoards.contains(
+                        new WatchedBoard(link.boardType(), link.boardSlug().toLowerCase(Locale.ROOT))))
+                .map(JobBoardPostingLink::boardType);
     }
 
     /**
