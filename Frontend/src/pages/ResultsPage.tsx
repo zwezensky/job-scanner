@@ -37,7 +37,7 @@ export default function ResultsPage() {
 }
 
 function JobResults({ digestMinScore }: { digestMinScore: number }) {
-  const { filters, minScoreOptions, setDays, setMinScore, showAll } = useJobFilters(digestMinScore)
+  const { filters, minScoreOptions, setDays, setMinScore, setSearch, showAll } = useJobFilters(digestMinScore)
   const jobs = useJobs(filters.days)
   const shownJobs = jobs.data ? applyJobFilters(jobs.data, filters) : []
 
@@ -48,6 +48,14 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
         <SegmentedPicker label="Jobs found in the last" options={WINDOW_DAYS_OPTIONS} value={filters.days} onChange={setDays} formatOption={(days) => `${days}d`} />
         <span className="filter-label">Score</span>
         <SegmentedPicker label="Minimum score" options={minScoreOptions} value={filters.minScore} onChange={setMinScore} formatOption={formatMinScore} />
+        <input
+          type="search"
+          className="results-search"
+          aria-label="Search jobs"
+          placeholder="Search company, title, location"
+          value={filters.search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
       </div>
 
       {jobs.isPending && <p>Loading jobs…</p>}

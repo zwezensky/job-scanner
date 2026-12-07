@@ -8,9 +8,12 @@ const DEFAULT_WINDOW_DAYS: WindowDays = 7
 export const ANY_SCORE = 0
 const MIN_SCORE_PRESETS = [ANY_SCORE, 50, 70, 85]
 
+type FilterParam = 'days' | 'minScore' | 'search'
+
 export interface JobFilters {
   days: WindowDays
   minScore: number
+  search: string
 }
 
 export function useJobFilters(defaultMinScore: number) {
@@ -19,17 +22,27 @@ export function useJobFilters(defaultMinScore: number) {
   const filters: JobFilters = {
     days: parseWindowDays(searchParams.get('days')),
     minScore: parseMinScore(searchParams.get('minScore')) ?? defaultMinScore,
+    search: searchParams.get('search') ?? '',
   }
 
   const minScoreOptions = [...new Set([...MIN_SCORE_PRESETS, defaultMinScore])].toSorted((a, b) => a - b)
 
-  function setParam(name: string, value: number, defaultValue: number) {
+  const paramDefaults: Record<FilterParam, string> = {
+    days: String(DEFAULT_WINDOW_DAYS),
+    minScore: String(defaultMinScore),
+    search: '',
+  }
+
+  // One setSearchParams call per change, since a second call in the same click would overwrite the first.
+  function updateParams(updates: Partial<Record<FilterParam, string>>) {
     setSearchParams(
       (params) => {
-        if (value === defaultValue) {
-          params.delete(name)
-        } else {
-          params.set(name, String(value))
+        for (const [name, value] of Object.entries(updates)) {
+          if (value === paramDefaults[name as FilterParam]) {
+            params.delete(name)
+          } else {
+            params.set(name, value)
+          }
         }
         return params
       },
@@ -39,18 +52,22 @@ export function useJobFilters(defaultMinScore: number) {
   }
 
   function setDays(days: WindowDays) {
-    setParam('days', days, DEFAULT_WINDOW_DAYS)
+    updateParams({ days: String(days) })
   }
 
   function setMinScore(minScore: number) {
-    setParam('minScore', minScore, defaultMinScore)
+    updateParams({ minScore: String(minScore) })
+  }
+
+  function setSearch(search: string) {
+    updateParams({ search })
   }
 
   function showAll() {
-    setMinScore(ANY_SCORE)
+    updateParams({ minScore: String(ANY_SCORE), search: '' })
   }
 
-  return { filters, minScoreOptions, setDays, setMinScore, showAll }
+  return { filters, minScoreOptions, setDays, setMinScore, setSearch, showAll }
 }
 
 function parseWindowDays(value: string | null): WindowDays {

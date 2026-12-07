@@ -12,7 +12,6 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     @Query("select j.externalId from Job j where j.source = :source")
     Set<String> findExternalIdsBySource(JobSource source);
 
-    /** Jobs without a posted date count from when we first saw them. */
     @Query("""
             select j from Job j
             where j.sentAt is null and coalesce(j.postedAt, j.createdAt) >= :since

@@ -235,3 +235,10 @@ main {
 .link-button:hover {
   text-decoration: underline;
 }
+
+.results-search {
+  width: 240px;
+  margin-left: auto;
+  font: inherit;
+  font-size: 13px;
+}
