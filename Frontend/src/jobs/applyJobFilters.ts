@@ -1,5 +1,5 @@
 import type { JobResult } from '../api/types.ts'
-import { ANY_SCORE, type JobFilters } from '../hooks/useJobFilters.ts'
+import { ANY_SCORE, type JobFilters } from '../hooks/useResultsView.ts'
 
 export function applyJobFilters(jobs: JobResult[], filters: JobFilters): JobResult[] {
   const searchTerms = filters.search.toLowerCase().split(/\s+/).filter((term) => term !== '')

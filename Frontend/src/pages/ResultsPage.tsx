@@ -1,10 +1,11 @@
 import { useJobs, useRunNow, useSettings } from '../api/queries.ts'
-import type { JobResult, RunResult } from '../api/types.ts'
+import type { RunResult } from '../api/types.ts'
 import JobsTable from '../components/JobsTable.tsx'
 import LastRunStatus from '../components/LastRunStatus.tsx'
 import SegmentedPicker from '../components/SegmentedPicker.tsx'
-import { ANY_SCORE, useJobFilters, WINDOW_DAYS_OPTIONS } from '../hooks/useJobFilters.ts'
+import { ANY_SCORE, useResultsView, WINDOW_DAYS_OPTIONS } from '../hooks/useResultsView.ts'
 import { applyJobFilters } from '../jobs/applyJobFilters.ts'
+import { sortJobs } from '../jobs/sortJobs.ts'
 
 export default function ResultsPage() {
   const settings = useSettings()
@@ -37,7 +38,7 @@ export default function ResultsPage() {
 }
 
 function JobResults({ digestMinScore }: { digestMinScore: number }) {
-  const { filters, minScoreOptions, setDays, setMinScore, setSearch, showAll } = useJobFilters(digestMinScore)
+  const { filters, sort, minScoreOptions, setDays, setMinScore, setSearch, toggleSort, showAll } = useResultsView(digestMinScore)
   const jobs = useJobs(filters.days)
   const shownJobs = jobs.data ? applyJobFilters(jobs.data, filters) : []
 
@@ -67,17 +68,13 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
           <button type="button" className="link-button" onClick={showAll}>Show all</button>
         </p>
       )}
-      {shownJobs.length > 0 && <JobsTable jobs={orderJobsByScore(shownJobs)} />}
+      {shownJobs.length > 0 && <JobsTable jobs={sortJobs(shownJobs, sort)} sort={sort} onSortClick={toggleSort} />}
     </>
   )
 }
 
 function formatMinScore(minScore: number): string {
   return minScore === ANY_SCORE ? 'Any' : `${minScore}+`
-}
-
-function orderJobsByScore(jobs: JobResult[]): JobResult[] {
-  return jobs.toSorted((a, b) => (b.score ?? -1) - (a.score ?? -1))
 }
 
 function describeRun(run: RunResult): string {

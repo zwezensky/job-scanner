@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { DEFAULT_SORT_COLUMN, DEFAULT_SORT_DIRECTIONS, type JobSort, type SortColumn, type SortDirection } from '../jobs/sortJobs.ts'
 
 export const WINDOW_DAYS_OPTIONS = [3, 7, 30] as const
 export type WindowDays = (typeof WINDOW_DAYS_OPTIONS)[number]
@@ -8,7 +9,7 @@ const DEFAULT_WINDOW_DAYS: WindowDays = 7
 export const ANY_SCORE = 0
 const MIN_SCORE_PRESETS = [ANY_SCORE, 50, 70, 85]
 
-type FilterParam = 'days' | 'minScore' | 'search'
+type ViewParam = 'days' | 'minScore' | 'search' | 'sort' | 'direction'
 
 export interface JobFilters {
   days: WindowDays
@@ -16,7 +17,7 @@ export interface JobFilters {
   search: string
 }
 
-export function useJobFilters(defaultMinScore: number) {
+export function useResultsView(defaultMinScore: number) {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const filters: JobFilters = {
@@ -25,20 +26,27 @@ export function useJobFilters(defaultMinScore: number) {
     search: searchParams.get('search') ?? '',
   }
 
+  const sortColumn = parseSortColumn(searchParams.get('sort'))
+  const sort: JobSort = {
+    column: sortColumn,
+    direction: parseSortDirection(searchParams.get('direction')) ?? DEFAULT_SORT_DIRECTIONS[sortColumn],
+  }
+
   const minScoreOptions = [...new Set([...MIN_SCORE_PRESETS, defaultMinScore])].toSorted((a, b) => a - b)
 
-  const paramDefaults: Record<FilterParam, string> = {
+  const paramDefaults: Record<ViewParam, string> = {
     days: String(DEFAULT_WINDOW_DAYS),
     minScore: String(defaultMinScore),
     search: '',
+    sort: DEFAULT_SORT_COLUMN,
+    direction: '',
   }
 
-  // One setSearchParams call per change, since a second call in the same click would overwrite the first.
-  function updateParams(updates: Partial<Record<FilterParam, string>>) {
+  function updateParams(updates: Partial<Record<ViewParam, string>>) {
     setSearchParams(
       (params) => {
         for (const [name, value] of Object.entries(updates)) {
-          if (value === paramDefaults[name as FilterParam]) {
+          if (value === paramDefaults[name as ViewParam]) {
             params.delete(name)
           } else {
             params.set(name, value)
@@ -46,7 +54,6 @@ export function useJobFilters(defaultMinScore: number) {
         }
         return params
       },
-      // Filter clicks shouldn't fill up the Back button history.
       { replace: true },
     )
   }
@@ -63,11 +70,16 @@ export function useJobFilters(defaultMinScore: number) {
     updateParams({ search })
   }
 
+  function toggleSort(column: SortColumn) {
+    const direction = column === sort.column ? oppositeDirection(sort.direction) : DEFAULT_SORT_DIRECTIONS[column]
+    updateParams({ sort: column, direction: direction === DEFAULT_SORT_DIRECTIONS[column] ? '' : direction })
+  }
+
   function showAll() {
     updateParams({ minScore: String(ANY_SCORE), search: '' })
   }
 
-  return { filters, minScoreOptions, setDays, setMinScore, setSearch, showAll }
+  return { filters, sort, minScoreOptions, setDays, setMinScore, setSearch, toggleSort, showAll }
 }
 
 function parseWindowDays(value: string | null): WindowDays {
@@ -80,4 +92,16 @@ function parseMinScore(value: string | null): number | null {
   }
   const minScore = Number(value)
   return minScore <= 100 ? minScore : null
+}
+
+function parseSortColumn(value: string | null): SortColumn {
+  return value === 'score' || value === 'posted' || value === 'company' ? value : DEFAULT_SORT_COLUMN
+}
+
+function parseSortDirection(value: string | null): SortDirection | null {
+  return value === 'asc' || value === 'desc' ? value : null
+}
+
+function oppositeDirection(direction: SortDirection): SortDirection {
+  return direction === 'asc' ? 'desc' : 'asc'
 }

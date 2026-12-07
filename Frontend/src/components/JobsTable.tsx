@@ -1,4 +1,5 @@
 import type { JobResult } from '../api/types.ts'
+import type { JobSort, SortColumn } from '../jobs/sortJobs.ts'
 
 const COLUMN_COUNT = 7
 
@@ -6,19 +7,23 @@ const postedDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day:
 
 interface JobsTableProps {
   jobs: JobResult[]
+  sort: JobSort
+  onSortClick: (column: SortColumn) => void
 }
 
-export default function JobsTable({ jobs }: JobsTableProps) {
+export default function JobsTable({ jobs, sort, onSortClick }: JobsTableProps) {
+  const sortableHeaderProps = { sort, onSortClick }
+
   return (
     <table className="data-table jobs-table">
       <thead>
         <tr>
-          <th>Score</th>
-          <th>Company</th>
+          <SortableHeader column="score" label="Score" {...sortableHeaderProps} />
+          <SortableHeader column="company" label="Company" {...sortableHeaderProps} />
           <th>Title</th>
           <th>Location</th>
           <th>Pay</th>
-          <th>Posted</th>
+          <SortableHeader column="posted" label="Posted" {...sortableHeaderProps} />
           <th>Status</th>
         </tr>
       </thead>
@@ -26,6 +31,26 @@ export default function JobsTable({ jobs }: JobsTableProps) {
         <JobRows key={job.id} job={job} />
       ))}
     </table>
+  )
+}
+
+interface SortableHeaderProps {
+  column: SortColumn
+  label: string
+  sort: JobSort
+  onSortClick: (column: SortColumn) => void
+}
+
+function SortableHeader({ column, label, sort, onSortClick }: SortableHeaderProps) {
+  const isSorted = sort.column === column
+  const ariaSort = isSorted ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined
+  return (
+    <th aria-sort={ariaSort}>
+      <button type="button" className="sort-button" onClick={() => onSortClick(column)}>
+        {label}
+        {isSorted && <span aria-hidden="true">{sort.direction === 'asc' ? ' ▲' : ' ▼'}</span>}
+      </button>
+    </th>
   )
 }
 

@@ -242,3 +242,18 @@ main {
   font: inherit;
   font-size: 13px;
 }
+
+/* A column header that sorts the table, styled like the plain headers. */
+.sort-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sort-button:hover {
+  color: var(--accent);
+}
