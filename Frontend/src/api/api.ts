@@ -1,8 +1,8 @@
 import { getJson, request, requestOrNullIfNoContent, sendJson } from './client.ts'
 import type { JobResult, NewWatchlistCompany, PipelineRun, RunResult, Settings, WatchlistCompany } from './types.ts'
 
-export function getJobs(): Promise<JobResult[]> {
-  return getJson('/api/jobs')
+export function getJobs(days: number): Promise<JobResult[]> {
+  return getJson(`/api/jobs?days=${days}`)
 }
 
 export function runNow(): Promise<RunResult> {

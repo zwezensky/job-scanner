@@ -9,7 +9,8 @@ import java.util.List;
 @Service
 public class JobResultsService {
 
-    private static final Duration RESULTS_WINDOW = Duration.ofDays(30);
+    public static final int DEFAULT_WINDOW_DAYS = 7;
+    public static final int MAX_WINDOW_DAYS = 30;
 
     private final JobRepository jobRepository;
     private final Clock clock;
@@ -19,8 +20,8 @@ public class JobResultsService {
         this.clock = clock;
     }
 
-    public List<JobResultDto> listRecentJobs() {
-        return jobRepository.findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(clock.instant().minus(RESULTS_WINDOW))
+    public List<JobResultDto> listRecentJobs(int days) {
+        return jobRepository.findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(clock.instant().minus(Duration.ofDays(days)))
                 .stream()
                 .map(JobResultDto::from)
                 .toList();

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getLatestRun, getProfile, getSettings, getWatchlist, runNow, saveProfile, saveSettings } from './api.ts'
 
 const JOBS_KEY = ['jobs'] as const
@@ -7,10 +7,11 @@ const WATCHLIST_KEY = ['watchlist'] as const
 const PROFILE_KEY = ['profile'] as const
 const SETTINGS_KEY = ['settings'] as const
 
-export function useJobs() {
+export function useJobs(days: number) {
   return useQuery({
-    queryKey: JOBS_KEY,
-    queryFn: getJobs,
+    queryKey: [...JOBS_KEY, days],
+    queryFn: () => getJobs(days),
+    placeholderData: keepPreviousData,
   })
 }
 
