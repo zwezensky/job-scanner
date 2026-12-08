@@ -69,6 +69,9 @@ public class Job {
     @Column(name = "sent_at")
     private Instant sentAt;
 
+    @Column(nullable = false)
+    private boolean saved;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "scoring_status", nullable = false, length = 16)
     private ScoringStatus scoringStatus = ScoringStatus.UNSCORED;
@@ -185,6 +188,14 @@ public class Job {
 
     public void markSent(Instant sentAt) {
         this.sentAt = sentAt;
+    }
+
+    public boolean isSaved() {
+        return saved;
+    }
+
+    public void setSaved(boolean saved) {
+        this.saved = saved;
     }
 
     public JobStatus getStatus() {

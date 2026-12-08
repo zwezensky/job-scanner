@@ -16,7 +16,8 @@ public record JobResultDto(
         String fit,
         String watch,
         String excludeReason,
-        JobStatus status) {
+        JobStatus status,
+        boolean saved) {
 
     public static JobResultDto from(Job job) {
         return new JobResultDto(
@@ -33,6 +34,7 @@ public record JobResultDto(
                 job.getFit(),
                 job.getWatch(),
                 job.getExcludeReason(),
-                job.getStatus());
+                job.getStatus(),
+                job.isSaved());
     }
 }

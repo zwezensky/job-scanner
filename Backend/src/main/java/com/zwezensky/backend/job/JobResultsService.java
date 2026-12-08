@@ -1,6 +1,9 @@
 package com.zwezensky.backend.job;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -21,9 +24,21 @@ public class JobResultsService {
     }
 
     public List<JobResultDto> listRecentJobs(int days) {
-        return jobRepository.findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(clock.instant().minus(Duration.ofDays(days)))
-                .stream()
-                .map(JobResultDto::from)
-                .toList();
+        return toDtos(jobRepository.findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(clock.instant().minus(Duration.ofDays(days))));
+    }
+
+    public List<JobResultDto> listSavedJobs() {
+        return toDtos(jobRepository.findBySavedTrueOrderByCreatedAtDesc());
+    }
+
+    @Transactional
+    public void setSaved(long jobId, boolean saved) {
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No job with id " + jobId));
+        job.setSaved(saved);
+    }
+
+    private static List<JobResultDto> toDtos(List<Job> jobs) {
+        return jobs.stream().map(JobResultDto::from).toList();
     }
 }

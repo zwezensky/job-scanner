@@ -3,16 +3,21 @@ package com.zwezensky.backend.job;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(JobController.class)
@@ -46,5 +51,28 @@ class JobControllerTest {
         mockMvc.perform(get("/api/jobs").param("days", "31")).andExpect(status().isBadRequest());
 
         verify(jobResultsService, never()).listRecentJobs(anyInt());
+    }
+
+    @Test
+    void listsSavedJobs() throws Exception {
+        mockMvc.perform(get("/api/jobs/saved")).andExpect(status().isOk());
+
+        verify(jobResultsService).listSavedJobs();
+    }
+
+    @Test
+    void savesAndUnsavesAJob() throws Exception {
+        mockMvc.perform(put("/api/jobs/42/saved")).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/jobs/42/saved")).andExpect(status().isNoContent());
+
+        verify(jobResultsService).setSaved(42, true);
+        verify(jobResultsService).setSaved(42, false);
+    }
+
+    @Test
+    void answersNotFoundWhenSavingAnUnknownJob() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND)).when(jobResultsService).setSaved(99, true);
+
+        mockMvc.perform(put("/api/jobs/99/saved")).andExpect(status().isNotFound());
     }
 }

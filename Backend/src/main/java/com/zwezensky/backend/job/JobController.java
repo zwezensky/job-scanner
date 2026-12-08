@@ -2,9 +2,14 @@ package com.zwezensky.backend.job;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -24,5 +29,22 @@ public class JobController {
             @RequestParam(defaultValue = "" + JobResultsService.DEFAULT_WINDOW_DAYS)
             @Min(1) @Max(JobResultsService.MAX_WINDOW_DAYS) int days) {
         return jobResultsService.listRecentJobs(days);
+    }
+
+    @GetMapping("/saved")
+    public List<JobResultDto> listSavedJobs() {
+        return jobResultsService.listSavedJobs();
+    }
+
+    @PutMapping("/{id}/saved")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveJob(@PathVariable long id) {
+        jobResultsService.setSaved(id, true);
+    }
+
+    @DeleteMapping("/{id}/saved")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unsaveJob(@PathVariable long id) {
+        jobResultsService.setSaved(id, false);
     }
 }

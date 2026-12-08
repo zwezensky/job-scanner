@@ -21,5 +21,7 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 
     List<Job> findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(Instant since);
 
+    List<Job> findBySavedTrueOrderByCreatedAtDesc();
+
     long countByScoredAtGreaterThanEqual(Instant since);
 }
