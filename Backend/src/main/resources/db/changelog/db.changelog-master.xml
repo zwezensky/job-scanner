@@ -18,5 +18,6 @@
     <include file="changes/011-widen-job-text-columns.xml" relativeToChangelogFile="true"/>
     <include file="changes/012-drop-settings-digest-max-jobs.xml" relativeToChangelogFile="true"/>
     <include file="changes/013-allow-ashby-watchlist-board.xml" relativeToChangelogFile="true"/>
+    <include file="changes/014-add-pipeline-run-hirebase-quota.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

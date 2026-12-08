@@ -10,6 +10,7 @@ import com.zwezensky.backend.scoring.ScoringSummary;
  * @param scoring     what Claude scoring did with the digest candidates
  * @param emailSent   whether the digest email went out
  * @param emailedJobs how many jobs that email listed
+ * @param hirebaseQuotaRemaining jobs left in this month's Hirebase quota, or null if Hirebase didn't answer
  */
 public record RunResult(int fetched,
                         int matched,
@@ -17,5 +18,6 @@ public record RunResult(int fetched,
                         int skipped,
                         ScoringSummary scoring,
                         boolean emailSent,
-                        int emailedJobs) {
+                        int emailedJobs,
+                        Integer hirebaseQuotaRemaining) {
 }

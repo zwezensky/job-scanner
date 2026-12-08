@@ -1,12 +1,11 @@
 package com.zwezensky.backend.source.lever;
 
-import com.zwezensky.backend.job.Job;
+import com.zwezensky.backend.source.FetchResult;
 import com.zwezensky.backend.source.JobSourceFetcher;
 import com.zwezensky.backend.watchlist.BoardType;
 import com.zwezensky.backend.watchlist.WatchlistCompanyRepository;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -25,11 +24,11 @@ public class LeverFetcher implements JobSourceFetcher {
     }
 
     @Override
-    public List<Job> fetchJobs() {
-        return watchlistCompanyRepository.findByBoardTypeOrderByCompanyName(BoardType.LEVER).stream()
+    public FetchResult fetchJobs() {
+        return FetchResult.withoutQuota(watchlistCompanyRepository.findByBoardTypeOrderByCompanyName(BoardType.LEVER).stream()
                 .flatMap(company -> client.fetchPostings(company.getBoardSlug()).stream()
                         .map(posting -> normalizer.normalize(posting, company.getCompanyName()))
                         .flatMap(Optional::stream))
-                .toList();
+                .toList());
     }
 }

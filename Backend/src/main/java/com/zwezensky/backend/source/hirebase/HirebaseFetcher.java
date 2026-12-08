@@ -3,6 +3,7 @@ package com.zwezensky.backend.source.hirebase;
 import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.settings.FilterSettings;
 import com.zwezensky.backend.settings.SettingsService;
+import com.zwezensky.backend.source.FetchResult;
 import com.zwezensky.backend.source.JobBoardPostingLink;
 import com.zwezensky.backend.source.JobSourceFetcher;
 import com.zwezensky.backend.source.SourceCursor;
@@ -69,17 +70,20 @@ public class HirebaseFetcher implements JobSourceFetcher {
     }
 
     @Override
-    public List<Job> fetchJobs() {
+    public FetchResult fetchJobs() {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             log.info("HIREBASE_API_KEY isn't set, so the Hirebase searches are skipped");
-            return List.of();
+            return FetchResult.withoutQuota(List.of());
         }
         FilterSettings filterSettings = settingsService.loadFilterSettings();
-        List<Job> jobs = dropJobsFromWatchedBoards(properties.searches().stream()
-                .flatMap(search -> runSearch(search, filterSettings).stream())
+        List<FetchResult> searchResults = properties.searches().stream()
+                .map(search -> runSearch(search, filterSettings))
+                .toList();
+        List<Job> jobs = dropJobsFromWatchedBoards(searchResults.stream()
+                .flatMap(result -> result.jobs().stream())
                 .toList());
         ashbyPayService.fillMissingPay(jobs);
-        return jobs;
+        return new FetchResult(jobs, FetchResult.lowestQuotaRemaining(searchResults));
     }
 
     private record WatchedBoard(BoardType boardType, String boardSlug) {
@@ -118,16 +122,16 @@ public class HirebaseFetcher implements JobSourceFetcher {
      * run can't buy the same jobs again on every retry. Jobs are lost only if the app or
      * database goes down in between, since ingest saves each job separately.
      */
-    private List<Job> runSearch(HirebaseProperties.Search search, FilterSettings filterSettings) {
+    private FetchResult runSearch(HirebaseProperties.Search search, FilterSettings filterSettings) {
         String cursorName = "hirebase." + search.name();
         // A new search starts as far back as the recency filter reaches.
         SourceCursor cursor = cursorRepository.findById(cursorName)
                 .orElseGet(() -> new SourceCursor(cursorName, clock.instant().minus(filterSettings.maxAge())));
 
-        List<HirebaseSearchResponse.Posting> postings = client.search(
+        HirebaseClient.SearchResult searchResult = client.search(
                 search.name(), requestFor(search, filterSettings, cursor.getLastSeenAt()));
 
-        postings.stream()
+        searchResult.postings().stream()
                 .map(HirebaseSearchResponse.Posting::firstIngested)
                 .filter(Objects::nonNull)
                 .max(Comparable::compareTo)
@@ -136,10 +140,11 @@ public class HirebaseFetcher implements JobSourceFetcher {
                     cursorRepository.save(cursor);
                 });
 
-        return postings.stream()
+        List<Job> jobs = searchResult.postings().stream()
                 .map(normalizer::normalize)
                 .flatMap(Optional::stream)
                 .toList();
+        return new FetchResult(jobs, searchResult.quotaRemaining());
     }
 
     private HirebaseSearchRequest requestFor(HirebaseProperties.Search search,

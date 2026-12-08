@@ -56,6 +56,9 @@ public class PipelineRun {
     @Column(name = "emailed_jobs", nullable = false)
     private int emailedJobs;
 
+    @Column(name = "hirebase_quota_remaining")
+    private Integer hirebaseQuotaRemaining;
+
     protected PipelineRun() {
     }
 
@@ -72,6 +75,7 @@ public class PipelineRun {
         this.jobsLeftUnscored = result.scoring().leftUnscored();
         this.emailSent = result.emailSent();
         this.emailedJobs = result.emailedJobs();
+        this.hirebaseQuotaRemaining = result.hirebaseQuotaRemaining();
     }
 
     public RunTrigger getTriggeredBy() {
@@ -88,5 +92,9 @@ public class PipelineRun {
 
     public int getEmailedJobs() {
         return emailedJobs;
+    }
+
+    public Integer getHirebaseQuotaRemaining() {
+        return hirebaseQuotaRemaining;
     }
 }

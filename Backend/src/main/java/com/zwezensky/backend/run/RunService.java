@@ -8,6 +8,7 @@ import com.zwezensky.backend.job.Job;
 import com.zwezensky.backend.job.JobIngestService;
 import com.zwezensky.backend.scoring.JobScoringService;
 import com.zwezensky.backend.scoring.ScoringSummary;
+import com.zwezensky.backend.source.FetchResult;
 import com.zwezensky.backend.source.JobSourceFetcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,7 +74,8 @@ public class RunService {
 
     public synchronized RunResult run(RunTrigger trigger) {
         Instant startedAt = clock.instant();
-        List<Job> jobs = fetchFromAllSources();
+        List<FetchResult> fetchResults = fetchFromAllSources();
+        List<Job> jobs = fetchResults.stream().flatMap(fetchResult -> fetchResult.jobs().stream()).toList();
 
         List<Job> matched = jobFilterService.apply(jobs);
         matched.forEach(job -> log.info("Match: {} | {} | {}", job.getCompany(), job.getTitle(), job.getLocation()));
@@ -92,24 +94,25 @@ public class RunService {
         }
 
         RunResult result = new RunResult(
-                jobs.size(), matched.size(), ingest.saved(), ingest.skipped(), scoring, emailSent, emailedJobs);
+                jobs.size(), matched.size(), ingest.saved(), ingest.skipped(), scoring, emailSent, emailedJobs,
+                FetchResult.lowestQuotaRemaining(fetchResults));
         pipelineRunRepository.save(new PipelineRun(trigger, startedAt, clock.instant(), result));
         log.info("Run finished ({}): {}", trigger, result);
         return result;
     }
 
-    private List<Job> fetchFromAllSources() {
-        List<Job> jobs = new ArrayList<>();
+    private List<FetchResult> fetchFromAllSources() {
+        List<FetchResult> fetchResults = new ArrayList<>();
         for (JobSourceFetcher fetcher : jobSourceFetchers) {
             String sourceName = fetcher.getClass().getSimpleName();
             try {
-                List<Job> sourceJobs = fetcher.fetchJobs();
-                log.info("{}: fetched {} jobs", sourceName, sourceJobs.size());
-                jobs.addAll(sourceJobs);
+                FetchResult fetchResult = fetcher.fetchJobs();
+                log.info("{}: fetched {} jobs", sourceName, fetchResult.jobs().size());
+                fetchResults.add(fetchResult);
             } catch (RuntimeException e) {
                 log.error("{}: fetch failed, skipping this source", sourceName, e);
             }
         }
-        return jobs;
+        return fetchResults;
     }
 }

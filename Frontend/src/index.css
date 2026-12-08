@@ -172,6 +172,16 @@ main {
   margin-bottom: 12px;
 }
 
+.last-run:has(+ .quota-status) {
+  margin-bottom: 2px;
+}
+
+.quota-status {
+  margin-top: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .results-filters {
   display: flex;
   align-items: center;

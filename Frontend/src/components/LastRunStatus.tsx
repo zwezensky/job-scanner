@@ -10,7 +10,17 @@ export default function LastRunStatus() {
   if (latestRun.isError) {
     return <p role="alert">Couldn't load the last run: {latestRun.error.message}</p>
   }
-  return <p>{describeLastRun(latestRun.data)}</p>
+  const run = latestRun.data
+  return (
+    <>
+      <p className="last-run">{describeLastRun(run)}</p>
+      {run !== null && run.hirebaseQuotaRemaining !== null && (
+        <p className="quota-status">
+          Hirebase: {run.hirebaseQuotaRemaining.toLocaleString()} jobs left this month
+        </p>
+      )}
+    </>
+  )
 }
 
 function describeLastRun(run: PipelineRun | null): string {

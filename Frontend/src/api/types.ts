@@ -24,6 +24,7 @@ export interface PipelineRun {
   triggeredBy: RunTrigger
   emailSent: boolean
   emailedJobs: number
+  hirebaseQuotaRemaining: number | null
 }
 
 export interface WatchlistCompany {

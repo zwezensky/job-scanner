@@ -6,13 +6,15 @@ public record PipelineRunDto(
         Instant finishedAt,
         RunTrigger triggeredBy,
         boolean emailSent,
-        int emailedJobs) {
+        int emailedJobs,
+        Integer hirebaseQuotaRemaining) {
 
     static PipelineRunDto from(PipelineRun run) {
         return new PipelineRunDto(
                 run.getFinishedAt(),
                 run.getTriggeredBy(),
                 run.isEmailSent(),
-                run.getEmailedJobs());
+                run.getEmailedJobs(),
+                run.getHirebaseQuotaRemaining());
     }
 }
