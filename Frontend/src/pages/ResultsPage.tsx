@@ -1,9 +1,9 @@
-import { useJobs, useRunNow, useSettings } from '../api/queries.ts'
+import { useJobs, useRunNow, useSavedJobs, useSetJobSaved, useSettings } from '../api/queries.ts'
 import type { RunResult } from '../api/types.ts'
 import JobsTable from '../components/JobsTable.tsx'
 import LastRunStatus from '../components/LastRunStatus.tsx'
 import SegmentedPicker from '../components/SegmentedPicker.tsx'
-import { ANY_SCORE, useResultsView, WINDOW_DAYS_OPTIONS } from '../hooks/useResultsView.ts'
+import { ANY_SCORE, RESULTS_VIEWS, type ResultsView, useResultsView, WINDOW_DAYS_OPTIONS } from '../hooks/useResultsView.ts'
 import { applyJobFilters } from '../jobs/applyJobFilters.ts'
 import { sortJobs } from '../jobs/sortJobs.ts'
 
@@ -38,17 +38,30 @@ export default function ResultsPage() {
 }
 
 function JobResults({ digestMinScore }: { digestMinScore: number }) {
-  const { filters, sort, minScoreOptions, setDays, setMinScore, setSearch, toggleSort, showAll } = useResultsView(digestMinScore)
-  const jobs = useJobs(filters.days)
+  const { view, filters, sort, minScoreOptions, setView, setDays, setMinScore, setSearch, toggleSort, showAll } = useResultsView(digestMinScore)
+  const recentJobs = useJobs(filters.days)
+  const savedJobs = useSavedJobs()
+  const setJobSaved = useSetJobSaved()
+  const jobs = view === 'saved' ? savedJobs : recentJobs
   const shownJobs = jobs.data ? applyJobFilters(jobs.data, filters) : []
+
+  function formatView(option: ResultsView): string {
+    return option === 'saved' ? `Saved (${savedJobs.data?.length ?? '…'})` : 'All'
+  }
 
   return (
     <>
+      <SegmentedPicker label="Results view" options={RESULTS_VIEWS} value={view} onChange={setView} formatOption={formatView} />
+
       <div className="results-filters">
-        <span className="filter-label">Found in the last</span>
-        <SegmentedPicker label="Jobs found in the last" options={WINDOW_DAYS_OPTIONS} value={filters.days} onChange={setDays} formatOption={(days) => `${days}d`} />
-        <span className="filter-label">Score</span>
-        <SegmentedPicker label="Minimum score" options={minScoreOptions} value={filters.minScore} onChange={setMinScore} formatOption={formatMinScore} />
+        {view === 'all' && (
+          <>
+            <span className="filter-label">Found in the last</span>
+            <SegmentedPicker label="Jobs found in the last" options={WINDOW_DAYS_OPTIONS} value={filters.days} onChange={setDays} formatOption={(days) => `${days}d`} />
+            <span className="filter-label">Score</span>
+            <SegmentedPicker label="Minimum score" options={minScoreOptions} value={filters.minScore} onChange={setMinScore} formatOption={formatMinScore} />
+          </>
+        )}
         <input
           type="search"
           className="results-search"
@@ -61,14 +74,21 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
 
       {jobs.isPending && <p>Loading jobs…</p>}
       {jobs.isError && <p role="alert">Couldn't load jobs: {jobs.error.message}</p>}
-      {jobs.data && jobs.data.length === 0 && <p>No jobs in the last {filters.days} days.</p>}
+      {jobs.data && jobs.data.length === 0 && <p>{view === 'saved' ? 'No saved jobs yet.' : `No jobs in the last ${filters.days} days.`}</p>}
       {jobs.data && shownJobs.length < jobs.data.length && (
         <p className="results-count">
           Showing {shownJobs.length} of {jobs.data.length} jobs ·{' '}
           <button type="button" className="link-button" onClick={showAll}>Show all</button>
         </p>
       )}
-      {shownJobs.length > 0 && <JobsTable jobs={sortJobs(shownJobs, sort)} sort={sort} onSortClick={toggleSort} />}
+      {shownJobs.length > 0 && (
+        <JobsTable
+          jobs={sortJobs(shownJobs, sort)}
+          sort={sort}
+          onSortClick={toggleSort}
+          onSavedClick={(job) => setJobSaved.mutate({ job, saved: !job.saved })}
+        />
+      )}
     </>
   )
 }

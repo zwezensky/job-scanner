@@ -55,6 +55,7 @@ export interface JobResult {
   watch: string | null
   excludeReason: string | null
   status: JobStatus
+  saved: boolean
 }
 
 export interface Settings {

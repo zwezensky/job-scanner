@@ -5,6 +5,14 @@ export function getJobs(days: number): Promise<JobResult[]> {
   return getJson(`/api/jobs?days=${days}`)
 }
 
+export function getSavedJobs(): Promise<JobResult[]> {
+  return getJson('/api/jobs/saved')
+}
+
+export async function setJobSaved(id: number, saved: boolean): Promise<void> {
+  await request(`/api/jobs/${id}/saved`, { method: saved ? 'PUT' : 'DELETE' })
+}
+
 export function runNow(): Promise<RunResult> {
   return sendJson('POST', '/api/runs')
 }

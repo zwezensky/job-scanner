@@ -18,10 +18,12 @@ public class RequiredKeywordFilter implements JobFilter {
      * Every group needs at least one of its words in the title or description: "java,c#" and
      * "react,angular" means (Java or C#) and (React or Angular). Runs last because it scans the
      * whole description. A job with no description passes, and no groups means no requirement.
+     * Watchlist jobs skip this check: the companies were picked by hand, and their postings
+     * sometimes name no language or tool at all, so Claude judges them instead.
      */
     @Override
     public boolean accepts(Job job, FilterSettings settings) {
-        if (job.getDescription() == null) {
+        if (job.getSource().isWatchlistBoard() || job.getDescription() == null) {
             return true;
         }
         String text = job.getTitle() + "\n" + job.getDescription();

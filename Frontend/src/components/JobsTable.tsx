@@ -1,7 +1,7 @@
 import type { JobResult } from '../api/types.ts'
 import type { JobSort, SortColumn } from '../jobs/sortJobs.ts'
 
-const COLUMN_COUNT = 7
+const COLUMN_COUNT = 8
 
 const postedDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 
@@ -9,15 +9,17 @@ interface JobsTableProps {
   jobs: JobResult[]
   sort: JobSort
   onSortClick: (column: SortColumn) => void
+  onSavedClick: (job: JobResult) => void
 }
 
-export default function JobsTable({ jobs, sort, onSortClick }: JobsTableProps) {
+export default function JobsTable({ jobs, sort, onSortClick, onSavedClick }: JobsTableProps) {
   const sortableHeaderProps = { sort, onSortClick }
 
   return (
     <table className="data-table jobs-table">
       <thead>
         <tr>
+          <th aria-label="Saved" />
           <SortableHeader column="score" label="Score" {...sortableHeaderProps} />
           <SortableHeader column="company" label="Company" {...sortableHeaderProps} />
           <th>Title</th>
@@ -28,7 +30,7 @@ export default function JobsTable({ jobs, sort, onSortClick }: JobsTableProps) {
         </tr>
       </thead>
       {jobs.map((job) => (
-        <JobRows key={job.id} job={job} />
+        <JobRows key={job.id} job={job} onSavedClick={onSavedClick} />
       ))}
     </table>
   )
@@ -54,11 +56,21 @@ function SortableHeader({ column, label, sort, onSortClick }: SortableHeaderProp
   )
 }
 
-// One tbody per job, so its two rows can be styled as a unit.
-function JobRows({ job }: { job: JobResult }) {
+function JobRows({ job, onSavedClick }: { job: JobResult; onSavedClick: (job: JobResult) => void }) {
   return (
     <tbody className={job.excludeReason ? 'excluded' : undefined}>
       <tr>
+        <td>
+          <button
+            type="button"
+            className="save-button"
+            aria-label="Save job"
+            aria-pressed={job.saved}
+            onClick={() => onSavedClick(job)}
+          >
+            {job.saved ? '★' : '☆'}
+          </button>
+        </td>
         <td>{formatScore(job)}</td>
         <td>{job.company}</td>
         <td>

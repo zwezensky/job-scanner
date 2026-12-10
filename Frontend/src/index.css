@@ -253,7 +253,6 @@ main {
   font-size: 13px;
 }
 
-/* A column header that sorts the table, styled like the plain headers. */
 .sort-button {
   padding: 0;
   border: none;
@@ -266,4 +265,18 @@ main {
 
 .sort-button:hover {
   color: var(--accent);
+}
+
+.save-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.save-button[aria-pressed='true'] {
+  color: #bf8700;
 }

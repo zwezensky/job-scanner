@@ -6,6 +6,7 @@ import com.zwezensky.backend.settings.FilterSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Duration;
 import java.util.List;
@@ -57,13 +58,32 @@ class RequiredKeywordFilterTest {
         assertThat(filter.accepts(job("Senior Engineer", "Python"), settingsWith(List.of(List.of(" "))))).isTrue();
     }
 
+    @ParameterizedTest
+    @EnumSource(value = JobSource.class, names = {"GREENHOUSE", "LEVER", "ASHBY"})
+    void watchlistJobsSkipTheCheck(JobSource source) {
+        Job noLanguageNamed = job(source, "Sr. Software Engineer", "Modern full-stack frameworks.");
+
+        assertThat(filter.accepts(noLanguageNamed, javaAndFrontend)).isTrue();
+    }
+
+    @Test
+    void discoveryJobsStillNeedTheKeywords() {
+        Job noLanguageNamed = job(JobSource.HIREBASE, "Sr. Software Engineer", "Modern full-stack frameworks.");
+
+        assertThat(filter.accepts(noLanguageNamed, javaAndFrontend)).isFalse();
+    }
+
     private static FilterSettings settingsWith(List<List<String>> groups) {
         return new FilterSettings(Duration.ofHours(72), List.of(), List.of(),
                 groups, List.of(), List.of(), List.of(), 0);
     }
 
     private static Job job(String title, String description) {
-        return new Job(JobSource.GREENHOUSE, "1", "Acme", title, "Remote", true,
+        return job(JobSource.HIREBASE, title, description);
+    }
+
+    private static Job job(JobSource source, String title, String description) {
+        return new Job(source, "1", "Acme", title, "Remote", true,
                 null, null, null, "https://example.com/1", description);
     }
 }
