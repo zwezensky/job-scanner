@@ -78,6 +78,13 @@ public class Job {
     private String notes;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "application_status", length = 20)
+    private ApplicationStatus applicationStatus;
+
+    @Column(name = "applied_at")
+    private Instant appliedAt;
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "scoring_status", nullable = false, length = 16)
     private ScoringStatus scoringStatus = ScoringStatus.UNSCORED;
 
@@ -211,8 +218,23 @@ public class Job {
         this.notes = notes;
     }
 
-    public JobStatus getStatus() {
-        return sentAt != null ? JobStatus.SENT : JobStatus.NEW;
+    public ApplicationStatus getApplicationStatus() {
+        return applicationStatus;
+    }
+
+    public Instant getAppliedAt() {
+        return appliedAt;
+    }
+
+    // appliedAt is set the first time the job is marked applied, kept when it moves on (rejected),
+    // and cleared with the status, so a mis-click leaves no date behind.
+    public void setApplicationStatus(ApplicationStatus applicationStatus, Instant now) {
+        this.applicationStatus = applicationStatus;
+        if (applicationStatus == null) {
+            appliedAt = null;
+        } else if (applicationStatus == ApplicationStatus.APPLIED && appliedAt == null) {
+            appliedAt = now;
+        }
     }
 
     public ScoringStatus getScoringStatus() {

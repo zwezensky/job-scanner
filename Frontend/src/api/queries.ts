@@ -1,6 +1,6 @@
 import { keepPreviousData, type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getLatestRun, getProfile, getSavedJobs, getSettings, getWatchlist, runNow, saveProfile, saveSettings, setJobNotes, setJobSaved } from './api.ts'
-import type { JobResult } from './types.ts'
+import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getLatestRun, getProfile, getSavedJobs, getSettings, getWatchlist, runNow, saveProfile, saveSettings, setJobApplicationStatus, setJobNotes, setJobSaved } from './api.ts'
+import type { ApplicationStatus, JobResult } from './types.ts'
 
 const JOBS_KEY = ['jobs'] as const
 const SAVED_JOBS_KEY = [...JOBS_KEY, 'saved'] as const
@@ -50,6 +50,19 @@ export function useSetJobNotes() {
   return useMutation({
     mutationFn: ({ jobId, notes }: { jobId: number; notes: string | null }) => setJobNotes(jobId, notes),
     onMutate: async ({ jobId, notes }) => ({ previousLists: await patchCachedJob(queryClient, jobId, { notes }) }),
+    onError: (_error, _variables, context) => restoreJobLists(queryClient, context?.previousLists),
+  })
+}
+
+// The dropdown changes right away; appliedAt comes from the server's reply, since the server sets it.
+export function useSetJobApplicationStatus() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ jobId, applicationStatus }: { jobId: number; applicationStatus: ApplicationStatus | null }) =>
+      setJobApplicationStatus(jobId, applicationStatus),
+    onMutate: async ({ jobId, applicationStatus }) => ({ previousLists: await patchCachedJob(queryClient, jobId, { applicationStatus }) }),
+    onSuccess: (updatedJob) => patchCachedJob(queryClient, updatedJob.id, { appliedAt: updatedJob.appliedAt }),
     onError: (_error, _variables, context) => restoreJobLists(queryClient, context?.previousLists),
   })
 }

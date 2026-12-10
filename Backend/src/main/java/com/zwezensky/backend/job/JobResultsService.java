@@ -41,6 +41,13 @@ public class JobResultsService {
         findJob(jobId).setNotes(notes == null || notes.isBlank() ? null : notes.strip());
     }
 
+    @Transactional
+    public JobResultDto setApplicationStatus(long jobId, ApplicationStatus applicationStatus) {
+        Job job = findJob(jobId);
+        job.setApplicationStatus(applicationStatus, clock.instant());
+        return JobResultDto.from(job);
+    }
+
     private Job findJob(long jobId) {
         return jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No job with id " + jobId));

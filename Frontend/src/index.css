@@ -104,7 +104,7 @@ main {
   margin: 0;
 }
 
-.jobs-table .excluded {
+.jobs-table .dimmed {
   opacity: 0.6;
 }
 
@@ -296,4 +296,15 @@ main {
 .job-notes-count {
   font-size: 12px;
   color: var(--muted);
+}
+
+.status-select {
+  font: inherit;
+  font-size: 13px;
+}
+
+.applied-date {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
 }

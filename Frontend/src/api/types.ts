@@ -1,4 +1,4 @@
-export type JobStatus = 'NEW' | 'SENT'
+export type ApplicationStatus = 'APPLIED' | 'REJECTED'
 export type ScoringStatus = 'UNSCORED' | 'SCORED' | 'NEEDS_REVIEW'
 export type BoardType = 'GREENHOUSE' | 'LEVER' | 'ASHBY'
 export type RunTrigger = 'SCHEDULED' | 'MANUAL'
@@ -54,9 +54,10 @@ export interface JobResult {
   fit: string | null
   watch: string | null
   excludeReason: string | null
-  status: JobStatus
   saved: boolean
   notes: string | null
+  applicationStatus: ApplicationStatus | null
+  appliedAt: string | null
 }
 
 export interface Settings {

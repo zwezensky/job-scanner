@@ -1,5 +1,5 @@
 import { getJson, request, requestOrNullIfNoContent, sendJson } from './client.ts'
-import type { JobResult, NewWatchlistCompany, PipelineRun, RunResult, Settings, WatchlistCompany } from './types.ts'
+import type { ApplicationStatus, JobResult, NewWatchlistCompany, PipelineRun, RunResult, Settings, WatchlistCompany } from './types.ts'
 
 export function getJobs(days: number): Promise<JobResult[]> {
   return getJson(`/api/jobs?days=${days}`)
@@ -19,6 +19,10 @@ export async function setJobNotes(id: number, notes: string | null): Promise<voi
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ notes }),
   })
+}
+
+export function setJobApplicationStatus(id: number, status: ApplicationStatus | null): Promise<JobResult> {
+  return sendJson('PUT', `/api/jobs/${id}/application-status`, { status })
 }
 
 export function runNow(): Promise<RunResult> {

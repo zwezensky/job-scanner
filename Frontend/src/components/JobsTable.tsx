@@ -1,10 +1,10 @@
-import type { JobResult } from '../api/types.ts'
+import type { ApplicationStatus, JobResult } from '../api/types.ts'
 import type { JobSort, SortColumn } from '../jobs/sortJobs.ts'
 import JobNotes from './JobNotes.tsx'
 
 const COLUMN_COUNT = 8
 
-const postedDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const shortDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 
 interface JobsTableProps {
   jobs: JobResult[]
@@ -12,9 +12,10 @@ interface JobsTableProps {
   onSortClick: (column: SortColumn) => void
   onSavedClick: (job: JobResult) => void
   onNotesSave: (job: JobResult, notes: string | null) => void
+  onApplicationStatusChange: (job: JobResult, applicationStatus: ApplicationStatus | null) => void
 }
 
-export default function JobsTable({ jobs, sort, onSortClick, onSavedClick, onNotesSave }: JobsTableProps) {
+export default function JobsTable({ jobs, sort, onSortClick, onSavedClick, onNotesSave, onApplicationStatusChange }: JobsTableProps) {
   const sortableHeaderProps = { sort, onSortClick }
 
   return (
@@ -32,7 +33,13 @@ export default function JobsTable({ jobs, sort, onSortClick, onSavedClick, onNot
         </tr>
       </thead>
       {jobs.map((job) => (
-        <JobRows key={job.id} job={job} onSavedClick={onSavedClick} onNotesSave={onNotesSave} />
+        <JobRows
+          key={job.id}
+          job={job}
+          onSavedClick={onSavedClick}
+          onNotesSave={onNotesSave}
+          onApplicationStatusChange={onApplicationStatusChange}
+        />
       ))}
     </table>
   )
@@ -62,11 +69,15 @@ interface JobRowsProps {
   job: JobResult
   onSavedClick: (job: JobResult) => void
   onNotesSave: (job: JobResult, notes: string | null) => void
+  onApplicationStatusChange: (job: JobResult, applicationStatus: ApplicationStatus | null) => void
 }
 
-function JobRows({ job, onSavedClick, onNotesSave }: JobRowsProps) {
+function JobRows({ job, onSavedClick, onNotesSave, onApplicationStatusChange }: JobRowsProps) {
+  // Excluded and rejected jobs fade back without being hidden.
+  const isDimmed = job.excludeReason !== null || job.applicationStatus === 'REJECTED'
+
   return (
-    <tbody className={job.excludeReason ? 'excluded' : undefined}>
+    <tbody className={isDimmed ? 'dimmed' : undefined}>
       <tr>
         <td>
           <button
@@ -91,7 +102,9 @@ function JobRows({ job, onSavedClick, onNotesSave }: JobRowsProps) {
         </td>
         <td className="nowrap">{job.payRange}</td>
         <td className="nowrap">{formatPostedDate(job.postedAt)}</td>
-        <td>{job.status === 'SENT' ? 'Sent' : 'New'}</td>
+        <td>
+          <ApplicationStatusPicker job={job} onChange={(applicationStatus) => onApplicationStatusChange(job, applicationStatus)} />
+        </td>
       </tr>
       <tr className="job-details">
         <td colSpan={COLUMN_COUNT}>
@@ -102,6 +115,29 @@ function JobRows({ job, onSavedClick, onNotesSave }: JobRowsProps) {
         </td>
       </tr>
     </tbody>
+  )
+}
+
+interface ApplicationStatusPickerProps {
+  job: JobResult
+  onChange: (applicationStatus: ApplicationStatus | null) => void
+}
+
+function ApplicationStatusPicker({ job, onChange }: ApplicationStatusPickerProps) {
+  return (
+    <>
+      <select
+        className="status-select"
+        aria-label="Application status"
+        value={job.applicationStatus ?? ''}
+        onChange={(event) => onChange(event.target.value === '' ? null : (event.target.value as ApplicationStatus))}
+      >
+        <option value="">—</option>
+        <option value="APPLIED">Applied</option>
+        <option value="REJECTED">Rejected</option>
+      </select>
+      {job.appliedAt && <div className="applied-date">{formatAppliedDate(job.appliedAt)}</div>}
+    </>
   )
 }
 
@@ -117,5 +153,12 @@ function formatScore(job: JobResult): string {
 }
 
 function formatPostedDate(postedAt: string | null): string {
-  return postedAt === null ? 'Not listed' : postedDateFormat.format(new Date(postedAt))
+  return postedAt === null ? 'Not listed' : shortDateFormat.format(new Date(postedAt))
+}
+
+// "Dec 3 · 12d ago", so a job that never replied stands out.
+function formatAppliedDate(appliedAt: string): string {
+  const applied = new Date(appliedAt)
+  const daysAgo = Math.floor((Date.now() - applied.getTime()) / (24 * 60 * 60 * 1000))
+  return `${shortDateFormat.format(applied)} · ${daysAgo === 0 ? 'today' : `${daysAgo}d ago`}`
 }

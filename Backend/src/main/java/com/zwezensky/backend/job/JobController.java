@@ -55,4 +55,10 @@ public class JobController {
     public void setNotes(@PathVariable long id, @Valid @RequestBody JobNotesDto body) {
         jobResultsService.setNotes(id, body.notes());
     }
+
+    // Returns the updated job, since the server sets appliedAt.
+    @PutMapping("/{id}/application-status")
+    public JobResultDto setApplicationStatus(@PathVariable long id, @RequestBody JobApplicationStatusDto body) {
+        return jobResultsService.setApplicationStatus(id, body.status());
+    }
 }
