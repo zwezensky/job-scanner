@@ -17,7 +17,8 @@ public record JobResultDto(
         String watch,
         String excludeReason,
         JobStatus status,
-        boolean saved) {
+        boolean saved,
+        String notes) {
 
     public static JobResultDto from(Job job) {
         return new JobResultDto(
@@ -35,6 +36,7 @@ public record JobResultDto(
                 job.getWatch(),
                 job.getExcludeReason(),
                 job.getStatus(),
-                job.isSaved());
+                job.isSaved(),
+                job.getNotes());
     }
 }

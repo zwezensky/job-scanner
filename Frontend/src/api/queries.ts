@@ -1,5 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getLatestRun, getProfile, getSavedJobs, getSettings, getWatchlist, runNow, saveProfile, saveSettings, setJobSaved } from './api.ts'
+import { keepPreviousData, type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getLatestRun, getProfile, getSavedJobs, getSettings, getWatchlist, runNow, saveProfile, saveSettings, setJobNotes, setJobSaved } from './api.ts'
 import type { JobResult } from './types.ts'
 
 const JOBS_KEY = ['jobs'] as const
@@ -30,12 +30,7 @@ export function useSetJobSaved() {
   return useMutation({
     mutationFn: ({ job, saved }: { job: JobResult; saved: boolean }) => setJobSaved(job.id, saved),
     onMutate: async ({ job, saved }) => {
-      await queryClient.cancelQueries({ queryKey: JOBS_KEY })
-      const previousLists = queryClient.getQueriesData<JobResult[]>({ queryKey: JOBS_KEY })
-
-      queryClient.setQueriesData<JobResult[]>({ queryKey: JOBS_KEY }, (jobs) =>
-        jobs?.map((cachedJob) => (cachedJob.id === job.id ? { ...cachedJob, saved } : cachedJob)),
-      )
+      const previousLists = await patchCachedJob(queryClient, job.id, { saved })
       queryClient.setQueryData<JobResult[]>(SAVED_JOBS_KEY, (savedJobs) => {
         if (!savedJobs) {
           return savedJobs
@@ -43,13 +38,37 @@ export function useSetJobSaved() {
         const otherJobs = savedJobs.filter((savedJob) => savedJob.id !== job.id)
         return saved ? [{ ...job, saved }, ...otherJobs] : otherJobs
       })
-
       return { previousLists }
     },
-    onError: (_error, _variables, context) => {
-      context?.previousLists.forEach(([queryKey, jobs]) => queryClient.setQueryData(queryKey, jobs))
-    },
+    onError: (_error, _variables, context) => restoreJobLists(queryClient, context?.previousLists),
   })
+}
+
+export function useSetJobNotes() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ jobId, notes }: { jobId: number; notes: string | null }) => setJobNotes(jobId, notes),
+    onMutate: async ({ jobId, notes }) => ({ previousLists: await patchCachedJob(queryClient, jobId, { notes }) }),
+    onError: (_error, _variables, context) => restoreJobLists(queryClient, context?.previousLists),
+  })
+}
+
+type CachedJobLists = [QueryKey, JobResult[] | undefined][]
+
+// Changes one job in every cached job list (each date window and Saved) right away, instead of refetching.
+// Returns the lists as they were, so a failed call can put them back.
+async function patchCachedJob(queryClient: QueryClient, jobId: number, changes: Partial<JobResult>): Promise<CachedJobLists> {
+  await queryClient.cancelQueries({ queryKey: JOBS_KEY })
+  const previousLists = queryClient.getQueriesData<JobResult[]>({ queryKey: JOBS_KEY })
+  queryClient.setQueriesData<JobResult[]>({ queryKey: JOBS_KEY }, (jobs) =>
+    jobs?.map((cachedJob) => (cachedJob.id === jobId ? { ...cachedJob, ...changes } : cachedJob)),
+  )
+  return previousLists
+}
+
+function restoreJobLists(queryClient: QueryClient, previousLists: CachedJobLists | undefined) {
+  previousLists?.forEach(([queryKey, jobs]) => queryClient.setQueryData(queryKey, jobs))
 }
 
 export function useRunNow() {

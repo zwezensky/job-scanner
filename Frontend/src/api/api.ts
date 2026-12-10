@@ -13,6 +13,14 @@ export async function setJobSaved(id: number, saved: boolean): Promise<void> {
   await request(`/api/jobs/${id}/saved`, { method: saved ? 'PUT' : 'DELETE' })
 }
 
+export async function setJobNotes(id: number, notes: string | null): Promise<void> {
+  await request(`/api/jobs/${id}/notes`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes }),
+  })
+}
+
 export function runNow(): Promise<RunResult> {
   return sendJson('POST', '/api/runs')
 }

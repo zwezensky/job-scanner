@@ -24,6 +24,8 @@ import java.time.Instant;
 @Table(name = "job")
 public class Job {
 
+    public static final int NOTES_MAX_LENGTH = 255;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -71,6 +73,9 @@ public class Job {
 
     @Column(nullable = false)
     private boolean saved;
+
+    @Column(length = NOTES_MAX_LENGTH)
+    private String notes;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "scoring_status", nullable = false, length = 16)
@@ -196,6 +201,14 @@ public class Job {
 
     public void setSaved(boolean saved) {
         this.saved = saved;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
     }
 
     public JobStatus getStatus() {

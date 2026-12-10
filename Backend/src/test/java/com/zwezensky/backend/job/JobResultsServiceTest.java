@@ -49,4 +49,16 @@ class JobResultsServiceTest {
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
+
+    @Test
+    void stripsNotesAndClearsBlankOnes() {
+        Job job = new Job(JobSource.GREENHOUSE, "1", "Acme", "Senior Designer", null, true, null, null, null, "https://example.com", null);
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(job));
+
+        service.setNotes(1, "  Ask Dana about the team  ");
+        assertThat(job.getNotes()).isEqualTo("Ask Dana about the team");
+
+        service.setNotes(1, "   ");
+        assertThat(job.getNotes()).isNull();
+    }
 }

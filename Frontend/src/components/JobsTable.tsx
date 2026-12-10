@@ -1,5 +1,6 @@
 import type { JobResult } from '../api/types.ts'
 import type { JobSort, SortColumn } from '../jobs/sortJobs.ts'
+import JobNotes from './JobNotes.tsx'
 
 const COLUMN_COUNT = 8
 
@@ -10,9 +11,10 @@ interface JobsTableProps {
   sort: JobSort
   onSortClick: (column: SortColumn) => void
   onSavedClick: (job: JobResult) => void
+  onNotesSave: (job: JobResult, notes: string | null) => void
 }
 
-export default function JobsTable({ jobs, sort, onSortClick, onSavedClick }: JobsTableProps) {
+export default function JobsTable({ jobs, sort, onSortClick, onSavedClick, onNotesSave }: JobsTableProps) {
   const sortableHeaderProps = { sort, onSortClick }
 
   return (
@@ -30,7 +32,7 @@ export default function JobsTable({ jobs, sort, onSortClick, onSavedClick }: Job
         </tr>
       </thead>
       {jobs.map((job) => (
-        <JobRows key={job.id} job={job} onSavedClick={onSavedClick} />
+        <JobRows key={job.id} job={job} onSavedClick={onSavedClick} onNotesSave={onNotesSave} />
       ))}
     </table>
   )
@@ -56,7 +58,13 @@ function SortableHeader({ column, label, sort, onSortClick }: SortableHeaderProp
   )
 }
 
-function JobRows({ job, onSavedClick }: { job: JobResult; onSavedClick: (job: JobResult) => void }) {
+interface JobRowsProps {
+  job: JobResult
+  onSavedClick: (job: JobResult) => void
+  onNotesSave: (job: JobResult, notes: string | null) => void
+}
+
+function JobRows({ job, onSavedClick, onNotesSave }: JobRowsProps) {
   return (
     <tbody className={job.excludeReason ? 'excluded' : undefined}>
       <tr>
@@ -90,6 +98,7 @@ function JobRows({ job, onSavedClick }: { job: JobResult; onSavedClick: (job: Jo
           {job.excludeReason && <p>Excluded: {job.excludeReason}</p>}
           {job.fit && <p>Fit: {job.fit}</p>}
           {job.watch && <p>Watch: {job.watch}</p>}
+          <JobNotes notes={job.notes} onSave={(notes) => onNotesSave(job, notes)} />
         </td>
       </tr>
     </tbody>

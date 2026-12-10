@@ -33,9 +33,17 @@ public class JobResultsService {
 
     @Transactional
     public void setSaved(long jobId, boolean saved) {
-        Job job = jobRepository.findById(jobId)
+        findJob(jobId).setSaved(saved);
+    }
+
+    @Transactional
+    public void setNotes(long jobId, String notes) {
+        findJob(jobId).setNotes(notes == null || notes.isBlank() ? null : notes.strip());
+    }
+
+    private Job findJob(long jobId) {
+        return jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No job with id " + jobId));
-        job.setSaved(saved);
     }
 
     private static List<JobResultDto> toDtos(List<Job> jobs) {

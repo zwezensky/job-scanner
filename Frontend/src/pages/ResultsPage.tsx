@@ -1,4 +1,4 @@
-import { useJobs, useRunNow, useSavedJobs, useSetJobSaved, useSettings } from '../api/queries.ts'
+import { useJobs, useRunNow, useSavedJobs, useSetJobNotes, useSetJobSaved, useSettings } from '../api/queries.ts'
 import type { RunResult } from '../api/types.ts'
 import JobsTable from '../components/JobsTable.tsx'
 import LastRunStatus from '../components/LastRunStatus.tsx'
@@ -42,6 +42,7 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
   const recentJobs = useJobs(filters.days)
   const savedJobs = useSavedJobs()
   const setJobSaved = useSetJobSaved()
+  const setJobNotes = useSetJobNotes()
   const jobs = view === 'saved' ? savedJobs : recentJobs
   const shownJobs = jobs.data ? applyJobFilters(jobs.data, filters) : []
 
@@ -87,6 +88,7 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
           sort={sort}
           onSortClick={toggleSort}
           onSavedClick={(job) => setJobSaved.mutate({ job, saved: !job.saved })}
+          onNotesSave={(job, notes) => setJobNotes.mutate({ jobId: job.id, notes })}
         />
       )}
     </>

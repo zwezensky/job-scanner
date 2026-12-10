@@ -4,13 +4,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -74,5 +77,23 @@ class JobControllerTest {
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND)).when(jobResultsService).setSaved(99, true);
 
         mockMvc.perform(put("/api/jobs/99/saved")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void setsANote() throws Exception {
+        mockMvc.perform(put("/api/jobs/42/notes").contentType(MediaType.APPLICATION_JSON).content("{\"notes\": \"Talked to Dana\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(jobResultsService).setNotes(42, "Talked to Dana");
+    }
+
+    @Test
+    void rejectsNotesOverTheLimit() throws Exception {
+        String tooLong = "x".repeat(Job.NOTES_MAX_LENGTH + 1);
+
+        mockMvc.perform(put("/api/jobs/42/notes").contentType(MediaType.APPLICATION_JSON).content("{\"notes\": \"" + tooLong + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(jobResultsService, never()).setNotes(anyLong(), any());
     }
 }
