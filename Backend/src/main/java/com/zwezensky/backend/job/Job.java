@@ -74,6 +74,9 @@ public class Job {
     @Column(nullable = false)
     private boolean saved;
 
+    @Column(nullable = false)
+    private boolean seen;
+
     @Column(length = NOTES_MAX_LENGTH)
     private String notes;
 
@@ -208,6 +211,13 @@ public class Job {
 
     public void setSaved(boolean saved) {
         this.saved = saved;
+        if (saved) {
+            seen = true;
+        }
+    }
+
+    public boolean isSeen() {
+        return seen;
     }
 
     public String getNotes() {
@@ -216,6 +226,9 @@ public class Job {
 
     public void setNotes(String notes) {
         this.notes = notes;
+        if (notes != null) {
+            seen = true;
+        }
     }
 
     public ApplicationStatus getApplicationStatus() {
@@ -226,13 +239,14 @@ public class Job {
         return appliedAt;
     }
 
-    // appliedAt is set the first time the job is marked applied, kept when it moves on (rejected),
-    // and cleared with the status, so a mis-click leaves no date behind.
     public void setApplicationStatus(ApplicationStatus applicationStatus, Instant now) {
         this.applicationStatus = applicationStatus;
         if (applicationStatus == null) {
             appliedAt = null;
-        } else if (applicationStatus == ApplicationStatus.APPLIED && appliedAt == null) {
+            return;
+        }
+        seen = true;
+        if (applicationStatus == ApplicationStatus.APPLIED && appliedAt == null) {
             appliedAt = now;
         }
     }

@@ -1,5 +1,5 @@
-import { useJobs, useRunNow, useSavedJobs, useSetJobApplicationStatus, useSetJobNotes, useSetJobSaved, useSettings } from '../api/queries.ts'
-import type { RunResult } from '../api/types.ts'
+import { useJobs, useMarkJobsSeen, useRunNow, useSavedJobs, useSetJobApplicationStatus, useSetJobNotes, useSetJobSaved, useSettings, useUnseenJobs } from '../api/queries.ts'
+import type { JobResult, RunResult } from '../api/types.ts'
 import JobsTable from '../components/JobsTable.tsx'
 import LastRunStatus from '../components/LastRunStatus.tsx'
 import SegmentedPicker from '../components/SegmentedPicker.tsx'
@@ -38,17 +38,28 @@ export default function ResultsPage() {
 }
 
 function JobResults({ digestMinScore }: { digestMinScore: number }) {
-  const { view, filters, sort, minScoreOptions, setView, setDays, setMinScore, setSearch, toggleSort, showAll } = useResultsView(digestMinScore)
+  const { view, filters, filtersFor, sort, minScoreOptions, setView, setDays, setMinScore, setSearch, toggleSort, showAll } = useResultsView(digestMinScore)
   const recentJobs = useJobs(filters.days)
+  const unseenJobs = useUnseenJobs()
   const savedJobs = useSavedJobs()
+  const markJobsSeen = useMarkJobsSeen()
   const setJobSaved = useSetJobSaved()
   const setJobNotes = useSetJobNotes()
   const setJobApplicationStatus = useSetJobApplicationStatus()
-  const jobs = view === 'saved' ? savedJobs : recentJobs
-  const shownJobs = jobs.data ? applyJobFilters(jobs.data, filters) : []
+  const jobs = { all: recentJobs, unseen: unseenJobs, saved: savedJobs }[view]
+  const viewJobs = jobs.data && (view === 'unseen' ? onlyUnseen(jobs.data) : jobs.data)
+  const shownJobs = viewJobs ? applyJobFilters(viewJobs, filters) : []
+  const shownUnseenJobIds = shownJobs.filter((job) => !job.seen).map((job) => job.id)
 
   function formatView(option: ResultsView): string {
-    return option === 'saved' ? `Saved (${savedJobs.data?.length ?? '…'})` : 'All'
+    switch (option) {
+      case 'all':
+        return 'All'
+      case 'unseen':
+        return `Unseen (${unseenJobs.data ? applyJobFilters(onlyUnseen(unseenJobs.data), filtersFor('unseen')).length : '…'})`
+      case 'saved':
+        return `Saved (${savedJobs.data?.length ?? '…'})`
+    }
   }
 
   return (
@@ -60,6 +71,10 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
           <>
             <span className="filter-label">Found in the last</span>
             <SegmentedPicker label="Jobs found in the last" options={WINDOW_DAYS_OPTIONS} value={filters.days} onChange={setDays} formatOption={(days) => `${days}d`} />
+          </>
+        )}
+        {view !== 'saved' && (
+          <>
             <span className="filter-label">Score</span>
             <SegmentedPicker label="Minimum score" options={minScoreOptions} value={filters.minScore} onChange={setMinScore} formatOption={formatMinScore} />
           </>
@@ -76,12 +91,17 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
 
       {jobs.isPending && <p>Loading jobs…</p>}
       {jobs.isError && <p role="alert">Couldn't load jobs: {jobs.error.message}</p>}
-      {jobs.data && jobs.data.length === 0 && <p>{view === 'saved' ? 'No saved jobs yet.' : `No jobs in the last ${filters.days} days.`}</p>}
-      {jobs.data && shownJobs.length < jobs.data.length && (
+      {viewJobs && viewJobs.length === 0 && <p>{emptyMessage(view, filters.days)}</p>}
+      {viewJobs && shownJobs.length < viewJobs.length && (
         <p className="results-count">
-          Showing {shownJobs.length} of {jobs.data.length} jobs ·{' '}
+          Showing {shownJobs.length} of {viewJobs.length} jobs ·{' '}
           <button type="button" className="link-button" onClick={showAll}>Show all</button>
         </p>
+      )}
+      {shownUnseenJobIds.length > 0 && (
+        <button type="button" className="mark-seen" onClick={() => markJobsSeen.mutate(shownUnseenJobIds)}>
+          Mark {shownUnseenJobIds.length} as seen
+        </button>
       )}
       {shownJobs.length > 0 && (
         <JobsTable
@@ -95,6 +115,21 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
       )}
     </>
   )
+}
+
+function onlyUnseen(jobs: JobResult[]): JobResult[] {
+  return jobs.filter((job) => !job.seen)
+}
+
+function emptyMessage(view: ResultsView, days: number): string {
+  switch (view) {
+    case 'all':
+      return `No jobs in the last ${days} days.`
+    case 'unseen':
+      return 'No unseen jobs.'
+    case 'saved':
+      return 'No saved jobs yet.'
+  }
 }
 
 function formatMinScore(minScore: number): string {

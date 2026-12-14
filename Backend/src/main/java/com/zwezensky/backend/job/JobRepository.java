@@ -1,6 +1,7 @@
 package com.zwezensky.backend.job;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
@@ -22,6 +23,12 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     List<Job> findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(Instant since);
 
     List<Job> findBySavedTrueOrderByCreatedAtDesc();
+
+    List<Job> findBySeenFalseAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(Instant since);
+
+    @Modifying
+    @Query("update Job j set j.seen = true where j.id in :ids")
+    void markSeen(List<Long> ids);
 
     long countByScoredAtGreaterThanEqual(Instant since);
 }

@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -24,11 +25,20 @@ public class JobResultsService {
     }
 
     public List<JobResultDto> listRecentJobs(int days) {
-        return toDtos(jobRepository.findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(clock.instant().minus(Duration.ofDays(days))));
+        return toDtos(jobRepository.findByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(windowStart(days)));
     }
 
     public List<JobResultDto> listSavedJobs() {
         return toDtos(jobRepository.findBySavedTrueOrderByCreatedAtDesc());
+    }
+
+    public List<JobResultDto> listUnseenJobs() {
+        return toDtos(jobRepository.findBySeenFalseAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(windowStart(MAX_WINDOW_DAYS)));
+    }
+
+    @Transactional
+    public void markSeen(List<Long> jobIds) {
+        jobRepository.markSeen(jobIds);
     }
 
     @Transactional
@@ -46,6 +56,10 @@ public class JobResultsService {
         Job job = findJob(jobId);
         job.setApplicationStatus(applicationStatus, clock.instant());
         return JobResultDto.from(job);
+    }
+
+    private Instant windowStart(int days) {
+        return clock.instant().minus(Duration.ofDays(days));
     }
 
     private Job findJob(long jobId) {

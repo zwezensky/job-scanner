@@ -6,7 +6,7 @@ export type WindowDays = (typeof WINDOW_DAYS_OPTIONS)[number]
 
 const DEFAULT_WINDOW_DAYS: WindowDays = 7
 
-export const RESULTS_VIEWS = ['all', 'saved'] as const
+export const RESULTS_VIEWS = ['all', 'unseen', 'saved'] as const
 export type ResultsView = (typeof RESULTS_VIEWS)[number]
 
 const DEFAULT_RESULTS_VIEW: ResultsView = 'all'
@@ -29,12 +29,15 @@ export function useResultsView(defaultMinScore: number) {
 
   const minScore = parseMinScore(searchParams.get('minScore')) ?? defaultMinScore
 
-  // The Saved view lists every saved job, so its hidden minimum score never applies there.
-  const filters: JobFilters = {
-    days: parseWindowDays(searchParams.get('days')),
-    minScore: view === 'saved' ? ANY_SCORE : minScore,
-    search: searchParams.get('search') ?? '',
+  function filtersFor(view: ResultsView): JobFilters {
+    return {
+      days: parseWindowDays(searchParams.get('days')),
+      minScore: view === 'saved' ? ANY_SCORE : minScore,
+      search: searchParams.get('search') ?? '',
+    }
   }
+
+  const filters = filtersFor(view)
 
   const sortColumn = parseSortColumn(searchParams.get('sort'))
   const sort: JobSort = {
@@ -94,7 +97,7 @@ export function useResultsView(defaultMinScore: number) {
     updateParams(view === 'saved' ? { search: '' } : { minScore: String(ANY_SCORE), search: '' })
   }
 
-  return { view, filters, sort, minScoreOptions, setView, setDays, setMinScore, setSearch, toggleSort, showAll }
+  return { view, filters, filtersFor, sort, minScoreOptions, setView, setDays, setMinScore, setSearch, toggleSort, showAll }
 }
 
 function parseResultsView(value: string | null): ResultsView {

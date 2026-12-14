@@ -38,6 +38,17 @@ public class JobController {
         return jobResultsService.listSavedJobs();
     }
 
+    @GetMapping("/unseen")
+    public List<JobResultDto> listUnseenJobs() {
+        return jobResultsService.listUnseenJobs();
+    }
+
+    @PutMapping("/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void markSeen(@Valid @RequestBody JobIdsDto body) {
+        jobResultsService.markSeen(body.ids());
+    }
+
     @PutMapping("/{id}/saved")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void saveJob(@PathVariable long id) {
@@ -56,7 +67,6 @@ public class JobController {
         jobResultsService.setNotes(id, body.notes());
     }
 
-    // Returns the updated job, since the server sets appliedAt.
     @PutMapping("/{id}/application-status")
     public JobResultDto setApplicationStatus(@PathVariable long id, @RequestBody JobApplicationStatusDto body) {
         return jobResultsService.setApplicationStatus(id, body.status());

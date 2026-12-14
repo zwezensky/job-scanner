@@ -22,5 +22,6 @@
     <include file="changes/015-add-job-saved.xml" relativeToChangelogFile="true"/>
     <include file="changes/016-add-job-notes.xml" relativeToChangelogFile="true"/>
     <include file="changes/017-add-job-application-status.xml" relativeToChangelogFile="true"/>
+    <include file="changes/018-add-job-seen.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

@@ -17,6 +17,7 @@ public record JobResultDto(
         String watch,
         String excludeReason,
         boolean saved,
+        boolean seen,
         String notes,
         ApplicationStatus applicationStatus,
         Instant appliedAt) {
@@ -37,6 +38,7 @@ public record JobResultDto(
                 job.getWatch(),
                 job.getExcludeReason(),
                 job.isSaved(),
+                job.isSeen(),
                 job.getNotes(),
                 job.getApplicationStatus(),
                 job.getAppliedAt());

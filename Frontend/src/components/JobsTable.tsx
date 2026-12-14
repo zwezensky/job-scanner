@@ -91,7 +91,10 @@ function JobRows({ job, onSavedClick, onNotesSave, onApplicationStatusChange }: 
           </button>
         </td>
         <td>{formatScore(job)}</td>
-        <td>{job.company}</td>
+        <td>
+          {!job.seen && <span className="unseen-dot" role="img" aria-label="Unseen" title="Unseen" />}
+          {job.company}
+        </td>
         <td>
           <a href={job.url} target="_blank" rel="noreferrer">
             {job.title}

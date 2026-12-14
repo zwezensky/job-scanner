@@ -9,6 +9,18 @@ export function getSavedJobs(): Promise<JobResult[]> {
   return getJson('/api/jobs/saved')
 }
 
+export function getUnseenJobs(): Promise<JobResult[]> {
+  return getJson('/api/jobs/unseen')
+}
+
+export async function markJobsSeen(ids: number[]): Promise<void> {
+  await request('/api/jobs/seen', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  })
+}
+
 export async function setJobSaved(id: number, saved: boolean): Promise<void> {
   await request(`/api/jobs/${id}/saved`, { method: saved ? 'PUT' : 'DELETE' })
 }
