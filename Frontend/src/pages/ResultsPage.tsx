@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useJobs, useMarkJobsSeen, useRunNow, useSavedJobs, useSetJobApplicationStatus, useSetJobNotes, useSetJobSaved, useSettings, useUnseenJobs } from '../api/queries.ts'
 import type { JobResult, RunResult } from '../api/types.ts'
+import JobDescriptionDrawer from '../components/JobDescriptionDrawer.tsx'
 import JobsTable from '../components/JobsTable.tsx'
 import LastRunStatus from '../components/LastRunStatus.tsx'
 import SegmentedPicker from '../components/SegmentedPicker.tsx'
@@ -46,6 +48,7 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
   const setJobSaved = useSetJobSaved()
   const setJobNotes = useSetJobNotes()
   const setJobApplicationStatus = useSetJobApplicationStatus()
+  const [describedJob, setDescribedJob] = useState<JobResult | null>(null)
   const jobs = { all: recentJobs, unseen: unseenJobs, saved: savedJobs }[view]
   const viewJobs = jobs.data && (view === 'unseen' ? onlyUnseen(jobs.data) : jobs.data)
   const shownJobs = viewJobs ? applyJobFilters(viewJobs, filters) : []
@@ -109,10 +112,12 @@ function JobResults({ digestMinScore }: { digestMinScore: number }) {
           sort={sort}
           onSortClick={toggleSort}
           onSavedClick={(job) => setJobSaved.mutate({ job, saved: !job.saved })}
+          onDescriptionClick={setDescribedJob}
           onNotesSave={(job, notes) => setJobNotes.mutate({ jobId: job.id, notes })}
           onApplicationStatusChange={(job, applicationStatus) => setJobApplicationStatus.mutate({ jobId: job.id, applicationStatus })}
         />
       )}
+      {describedJob && <JobDescriptionDrawer job={describedJob} onClose={() => setDescribedJob(null)} />}
     </>
   )
 }

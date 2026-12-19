@@ -1,10 +1,11 @@
 import { keepPreviousData, type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addWatchlistCompany, deleteWatchlistCompany, getJobs, getLatestRun, getProfile, getSavedJobs, getSettings, getUnseenJobs, getWatchlist, markJobsSeen, runNow, saveProfile, saveSettings, setJobApplicationStatus, setJobNotes, setJobSaved } from './api.ts'
+import { addWatchlistCompany, deleteWatchlistCompany, getJobDescription, getJobs, getLatestRun, getProfile, getSavedJobs, getSettings, getUnseenJobs, getWatchlist, markJobsSeen, runNow, saveProfile, saveSettings, setJobApplicationStatus, setJobNotes, setJobSaved } from './api.ts'
 import type { ApplicationStatus, JobResult } from './types.ts'
 
 const JOBS_KEY = ['jobs'] as const
 const SAVED_JOBS_KEY = [...JOBS_KEY, 'saved'] as const
 const UNSEEN_JOBS_KEY = [...JOBS_KEY, 'unseen'] as const
+const JOB_DESCRIPTION_KEY = ['job-description'] as const
 const LATEST_RUN_KEY = ['runs', 'latest'] as const
 const WATCHLIST_KEY = ['watchlist'] as const
 const PROFILE_KEY = ['profile'] as const
@@ -29,6 +30,14 @@ export function useUnseenJobs() {
   return useQuery({
     queryKey: UNSEEN_JOBS_KEY,
     queryFn: getUnseenJobs,
+  })
+}
+
+export function useJobDescription(jobId: number) {
+  return useQuery({
+    queryKey: [...JOB_DESCRIPTION_KEY, jobId],
+    queryFn: () => getJobDescription(jobId),
+    staleTime: Infinity,
   })
 }
 

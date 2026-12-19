@@ -11,11 +11,12 @@ interface JobsTableProps {
   sort: JobSort
   onSortClick: (column: SortColumn) => void
   onSavedClick: (job: JobResult) => void
+  onDescriptionClick: (job: JobResult) => void
   onNotesSave: (job: JobResult, notes: string | null) => void
   onApplicationStatusChange: (job: JobResult, applicationStatus: ApplicationStatus | null) => void
 }
 
-export default function JobsTable({ jobs, sort, onSortClick, onSavedClick, onNotesSave, onApplicationStatusChange }: JobsTableProps) {
+export default function JobsTable({ jobs, sort, onSortClick, onSavedClick, onDescriptionClick, onNotesSave, onApplicationStatusChange }: JobsTableProps) {
   const sortableHeaderProps = { sort, onSortClick }
 
   return (
@@ -37,6 +38,7 @@ export default function JobsTable({ jobs, sort, onSortClick, onSavedClick, onNot
           key={job.id}
           job={job}
           onSavedClick={onSavedClick}
+          onDescriptionClick={onDescriptionClick}
           onNotesSave={onNotesSave}
           onApplicationStatusChange={onApplicationStatusChange}
         />
@@ -68,12 +70,12 @@ function SortableHeader({ column, label, sort, onSortClick }: SortableHeaderProp
 interface JobRowsProps {
   job: JobResult
   onSavedClick: (job: JobResult) => void
+  onDescriptionClick: (job: JobResult) => void
   onNotesSave: (job: JobResult, notes: string | null) => void
   onApplicationStatusChange: (job: JobResult, applicationStatus: ApplicationStatus | null) => void
 }
 
-function JobRows({ job, onSavedClick, onNotesSave, onApplicationStatusChange }: JobRowsProps) {
-  // Excluded and rejected jobs fade back without being hidden.
+function JobRows({ job, onSavedClick, onDescriptionClick, onNotesSave, onApplicationStatusChange }: JobRowsProps) {
   const isDimmed = job.excludeReason !== null || job.applicationStatus === 'REJECTED'
 
   return (
@@ -114,6 +116,9 @@ function JobRows({ job, onSavedClick, onNotesSave, onApplicationStatusChange }: 
           {job.excludeReason && <p>Excluded: {job.excludeReason}</p>}
           {job.fit && <p>Fit: {job.fit}</p>}
           {job.watch && <p>Watch: {job.watch}</p>}
+          <p>
+            <button type="button" className="link-button" onClick={() => onDescriptionClick(job)}>Show description</button>
+          </p>
           <JobNotes notes={job.notes} onSave={(notes) => onNotesSave(job, notes)} />
         </td>
       </tr>

@@ -13,6 +13,11 @@ export function getUnseenJobs(): Promise<JobResult[]> {
   return getJson('/api/jobs/unseen')
 }
 
+export async function getJobDescription(id: number): Promise<string | null> {
+  const response = await requestOrNullIfNoContent(`/api/jobs/${id}/description`)
+  return response ? await response.text() : null
+}
+
 export async function markJobsSeen(ids: number[]): Promise<void> {
   await request('/api/jobs/seen', {
     method: 'PUT',

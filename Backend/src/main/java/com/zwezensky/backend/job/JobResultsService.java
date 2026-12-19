@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class JobResultsService {
@@ -34,6 +35,10 @@ public class JobResultsService {
 
     public List<JobResultDto> listUnseenJobs() {
         return toDtos(jobRepository.findBySeenFalseAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(windowStart(MAX_WINDOW_DAYS)));
+    }
+
+    public Optional<String> loadDescription(long jobId) {
+        return Optional.ofNullable(findJob(jobId).getDescription());
     }
 
     @Transactional

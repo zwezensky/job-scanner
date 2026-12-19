@@ -112,7 +112,9 @@ class LeverNormalizerTest {
 
                 What you'll need
 
-                • Java and React • 8+ years
+                • Java and React
+
+                • 8+ years
 
                 Nice to have
 

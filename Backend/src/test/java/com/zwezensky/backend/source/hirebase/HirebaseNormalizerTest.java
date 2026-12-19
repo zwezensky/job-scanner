@@ -95,8 +95,8 @@ class HirebaseNormalizerTest {
                 .description("<h2>Role Overview</h2><p>Short</p>")
                 .descriptionRaw(" ").build()).orElseThrow();
 
-        assertThat(full.getDescription()).isEqualTo("Java and React 8+ years");
-        assertThat(shortened.getDescription()).isEqualTo("Role Overview Short");
+        assertThat(full.getDescription()).isEqualTo("Java and React\n\n- 8+ years");
+        assertThat(shortened.getDescription()).isEqualTo("Role Overview\n\nShort");
     }
 
     @Test

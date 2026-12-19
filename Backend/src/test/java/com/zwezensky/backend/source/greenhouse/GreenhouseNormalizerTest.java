@@ -40,10 +40,10 @@ class GreenhouseNormalizerTest {
     void turnsEscapedHtmlIntoPlainText() {
         String content = "&lt;h2&gt;&lt;strong&gt;About us&lt;/strong&gt;&lt;/h2&gt;"
                 + "&lt;p&gt;Java &amp;amp; React,&amp;nbsp;remote&lt;/p&gt;"
-                + "&lt;ul&gt;&lt;li&gt;5+ years&lt;/li&gt;&lt;/ul&gt;";
+                + "&lt;ul&gt;\n&lt;li&gt;5+ years&lt;/li&gt;\n&lt;li&gt;&lt;p&gt;SQL&lt;br&gt;or similar&lt;/p&gt;&lt;/li&gt;\n&lt;/ul&gt;";
 
         assertThat(jobWithContent(content).getDescription())
-                .isEqualTo("About us Java & React, remote 5+ years");
+                .isEqualTo("About us\n\nJava & React, remote\n\n- 5+ years\n- SQL\nor similar");
     }
 
     @Test
